@@ -10,6 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -134,6 +136,8 @@ public class ClimbRulesGameTest {
 		// The wall is one block thick: the clicked point chooses the side.
 		require(helper, ClimbRules.findEdge(helper.getLevel(), ledge, centre.add(0, 0, 0.4)) == Direction.SOUTH, "south");
 		require(helper, ClimbRules.findEdge(helper.getLevel(), ledge, centre.add(0, 0, -0.4)) == Direction.NORTH, "north");
+		// Close the drop behind the wall: then the bottom block has no edge to climb down.
+		helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
 		require(helper, ClimbRules.findEdge(helper.getLevel(), anchor(helper, 2), centre) == null, "no drop at the bottom");
 
 		player.snapTo(centre.x, centre.y, centre.z);
@@ -145,6 +149,56 @@ public class ClimbRulesGameTest {
 		move = ClimbRules.planStart(helper.getLevel(), player, ledge, FACE, EASY);
 		require(helper, move.refusal() == Refusal.EDGE_TOO_FAR, "from afar: " + move.refusal());
 		helper.succeed();
+	}
+
+	@GameTest
+	public void pullsOverSnowOnTheTop(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+		Player player = climber(helper, 2);
+		BlockState layers = Blocks.SNOW.defaultBlockState();
+		BlockState block = Blocks.SNOW_BLOCK.defaultBlockState();
+
+		expectTopOut(helper, player, 0.25, "three layers", layers.setValue(SnowLayerBlock.LAYERS, 3));
+		expectTopOut(helper, player, 0.875, "eight layers", layers.setValue(SnowLayerBlock.LAYERS, 8));
+		expectTopOut(helper, player, 1.0, "snow block", block);
+		expectTopOut(helper, player, 2.0, "two snow blocks", block, block);
+		expectTopOut(helper, player, 2.125, "layer on two snow blocks", block, block,
+				layers.setValue(SnowLayerBlock.LAYERS, 2));
+
+		helper.setBlock(new BlockPos(3, 8, 2), block);
+		ClimbRules.Move up = plan(helper, player, 5, ClimbDirection.UP);
+		require(helper, up.type() == ClimbRules.MoveType.BLOCKED, "climbed a thick snow wall: " + up);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void climbsDownOverASnowCap(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+		helper.setBlock(new BlockPos(3, 6, 2), Blocks.SNOW_BLOCK);
+		helper.setBlock(new BlockPos(3, 7, 2), Blocks.SNOW_BLOCK);
+		Player player = climber(helper, 2);
+		BlockPos ledge = ClimbRules.ledgeAt(helper.getLevel(), anchor(helper, 7));
+		require(helper, ledge.equals(anchor(helper, 5)), "ledge under the snow: " + ledge);
+
+		Vec3 top = Vec3.atBottomCenterOf(anchor(helper, 8));
+		player.snapTo(top.x, top.y, top.z);
+		ClimbRules.Move move = ClimbRules.planStart(helper.getLevel(), player, ledge, FACE, EASY);
+		require(helper, move.type() == ClimbRules.MoveType.STEP, "refused: " + move.refusal());
+		helper.succeed();
+	}
+
+	/** Puts the given snow on top of the wall and expects to end up standing the given height above the rock. */
+	private static void expectTopOut(GameTestHelper helper, Player player, double height, String what,
+			BlockState... snow) {
+		for (int i = 0; i < 3; i++) {
+			helper.setBlock(new BlockPos(3, 6 + i, 2), i < snow.length ? snow[i] : Blocks.AIR.defaultBlockState());
+		}
+
+		ClimbRules.Move up = plan(helper, player, 5, ClimbDirection.UP);
+		require(helper, up.type() == ClimbRules.MoveType.TOP_OUT, what + ": " + up);
+		double ledge = helper.absolutePos(new BlockPos(3, 6, 2)).getY();
+		double end = up.path().getLast().y - ledge;
+		require(helper, Math.abs(end - height) < 1.0e-6, what + ": ends at " + end);
 	}
 
 	@GameTest

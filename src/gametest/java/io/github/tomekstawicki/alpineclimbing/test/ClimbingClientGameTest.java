@@ -93,6 +93,35 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			check(Math.abs(playerY(context) - base.getY()) < 0.05, "did not reach the ground: " + playerY(context));
 			checkHealth(world, "hurt while climbing down");
 
+			// The same wall with a snow block on top: up over the snow, then down over it again.
+			world.getServer().runCommand("setblock %d %d %d minecraft:snow_block".formatted(
+					base.getX(), base.getY() + HEIGHT, base.getZ()));
+			setStamina(world, 100);
+			grabWall(context, world, base);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> !ClientClimb.isActive(), 400);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(30);
+			checkClimbing(context, world, false, "still climbing on the snow");
+			check(Math.abs(playerY(context) - (base.getY() + HEIGHT + 1)) < 0.05,
+					"not on top of the snow: " + playerY(context));
+			world.getServer().runCommand("tp @a %s %d %s 0 78".formatted(
+					base.getX() + 0.5, base.getY() + HEIGHT + 1, base.getZ() + 0.5));
+			context.waitTicks(20);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(90);
+			checkClimbing(context, world, true, "could not climb down over the snow");
+			check(Math.abs(playerY(context) - (base.getY() + HEIGHT - 2)) < 0.05,
+					"not hanging below the snow: " + playerY(context));
+			context.getInput().holdKey(options -> options.keyDown);
+			context.waitFor(client -> !ClientClimb.isActive(), 300);
+			context.getInput().releaseKey(options -> options.keyDown);
+			context.waitTicks(20);
+			checkHealth(world, "hurt around the snow cap");
+			world.getServer().runCommand("setblock %d %d %d minecraft:air".formatted(
+					base.getX(), base.getY() + HEIGHT, base.getZ()));
+			setStamina(world, 100);
+
 			// Let go with the key: vanilla physics take over.
 			grabWall(context, world, base);
 			context.getInput().holdKey(options -> options.keyUp);

@@ -15,6 +15,7 @@ lin (Etap 5), animacji i dźwięków, przechodzenia za narożnik.
 |---|---|
 | Chwycić ścianę | czekan w obu rękach, prawy przycisk na bloku na wysokości głowy |
 | Zejść ze szczytu | stań przy krawędzi, spójrz w dół i prawym przyciskiem kliknij wierzch skały |
+| Śnieg na szczycie | można się przez niego podciągnąć: warstwy śniegu i do 2 bloków śniegu |
 | Ruch | W / S / A / D (jeden blok na ruch) |
 | Trudny chwyt (żółty `!`) | puść klawisz i naciśnij jeszcze raz |
 | Puścić ścianę (spadasz!) | R (można zmienić w ustawieniach sterowania) |

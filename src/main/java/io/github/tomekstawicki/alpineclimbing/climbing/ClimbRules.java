@@ -8,6 +8,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,6 +33,9 @@ public final class ClimbRules {
 
 	/** Highest a player can be above a ledge (a jump) and still lower themselves over it. */
 	private static final double MAX_ABOVE_LEDGE = 1.25;
+
+	/** Thickest snow cap (in full blocks) that can be pulled over. Thicker snow is a wall, not a cap. */
+	private static final int MAX_SNOW_CAP = 2;
 
 	public enum MoveType {
 		/** One block to the next hold. */
@@ -85,9 +90,38 @@ public final class ClimbRules {
 		return player.getY() >= ledge.getY() + 1 - 0.01;
 	}
 
-	/** The block to hold when the given top face is used: snow layers lie on top of the real ledge. */
+	/** The block to hold when the given top face is used: snow lies on top of the real ledge. */
 	public static BlockPos ledgeAt(Level level, BlockPos clicked) {
-		return level.getBlockState(clicked).is(Blocks.SNOW) ? clicked.below() : clicked;
+		BlockPos pos = clicked;
+
+		// A thin layer may lie on top of the thickest cap.
+		for (int i = 0; i <= MAX_SNOW_CAP; i++) {
+			BlockState state = level.getBlockState(pos);
+
+			if (!state.is(Blocks.SNOW) && !state.is(Blocks.SNOW_BLOCK)) {
+				break;
+			}
+
+			pos = pos.below();
+		}
+
+		return pos;
+	}
+
+	/** The highest full snow block of the cap resting on a ledge, or the ledge itself. */
+	private static BlockPos capTop(Level level, BlockPos ledge) {
+		BlockPos top = ledge;
+
+		for (int i = 0; i < MAX_SNOW_CAP && isSolidSnow(level.getBlockState(top.above())); i++) {
+			top = top.above();
+		}
+
+		return top;
+	}
+
+	private static boolean isSolidSnow(BlockState state) {
+		return state.is(Blocks.SNOW_BLOCK)
+				|| state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == SnowLayerBlock.MAX_HEIGHT;
 	}
 
 	/**
@@ -180,7 +214,7 @@ public final class ClimbRules {
 			HoldQuality hold) {
 		double centreX = anchor.getX() + 0.5;
 		double centreZ = anchor.getZ() + 0.5;
-		double top = anchor.getY() + 1;
+		double top = capTop(level, anchor).getY() + 1;
 
 		if (from.y - top > MAX_ABOVE_LEDGE || Math.hypot(centreX - from.x, centreZ - from.z) > MAX_START_HORIZONTAL) {
 			return Move.blocked(Refusal.EDGE_TOO_FAR);
@@ -237,8 +271,14 @@ public final class ClimbRules {
 			return new Move(MoveType.STEP, null, next, List.of(from, to), holds.holdAt(next, face, type));
 		}
 
-		if (direction == ClimbDirection.UP && !level.getBlockState(next).isFaceSturdy(level, next, face)) {
-			Move topOut = planTopOut(level, player, anchor, face, from);
+		// Over the top: either nothing solid above the hands, or a snow cap with open space above it.
+		BlockPos cap = capTop(level, anchor);
+		boolean snowCap = !cap.equals(anchor)
+				&& !level.getBlockState(cap.above()).isFaceSturdy(level, cap.above(), face);
+
+		if (direction == ClimbDirection.UP
+				&& (snowCap || !level.getBlockState(next).isFaceSturdy(level, next, face))) {
+			Move topOut = planTopOut(level, player, anchor, snowCap ? cap : anchor, from);
 
 			if (topOut != null) {
 				return topOut;
@@ -250,9 +290,9 @@ public final class ClimbRules {
 		return Move.blocked(refusal);
 	}
 
-	/** Climbing over the edge onto the top of the anchor block, or null when there is no room. */
-	private static Move planTopOut(Level level, Player player, BlockPos anchor, Direction face, Vec3 from) {
-		if (!level.getBlockState(anchor).isFaceSturdy(level, anchor, Direction.UP)) {
+	/** Climbing over the edge onto the top of the ledge block, or null when there is no room. */
+	private static Move planTopOut(Level level, Player player, BlockPos anchor, BlockPos ledgeBlock, Vec3 from) {
+		if (!level.getBlockState(ledgeBlock).isFaceSturdy(level, ledgeBlock, Direction.UP)) {
 			return null;
 		}
 
@@ -261,7 +301,7 @@ public final class ClimbRules {
 
 		// The ledge may be covered by snow layers or a slab, so look up to one block higher for room.
 		for (int sixteenth = 0; sixteenth <= 16; sixteenth++) {
-			double y = anchor.getY() + 1 + sixteenth / 16.0;
+			double y = ledgeBlock.getY() + 1 + sixteenth / 16.0;
 			Vec3 edge = new Vec3(from.x, y, from.z);
 			Vec3 ledge = new Vec3(centreX, y, centreZ);
 			List<Vec3> path = List.of(from, edge, ledge);
