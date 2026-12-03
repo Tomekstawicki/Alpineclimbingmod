@@ -17,7 +17,8 @@ import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
  */
 public record ClimbSyncPayload(boolean climbing, Direction face, List<Vec3> path, int ticks, boolean endsAfterPath)
 		implements CustomPacketPayload {
-	private static final int MAX_POINTS = 4;
+	/** The longest path is the one down over an edge, with five points. */
+	public static final int MAX_POINTS = 8;
 
 	public static final CustomPacketPayload.Type<ClimbSyncPayload> TYPE =
 			new CustomPacketPayload.Type<>(AlpineClimbing.id("climb_sync"));
@@ -31,6 +32,13 @@ public record ClimbSyncPayload(boolean climbing, Direction face, List<Vec3> path
 
 	public static ClimbSyncPayload moving(Direction face, List<Vec3> path, int ticks, boolean endsAfterPath) {
 		return new ClimbSyncPayload(true, face, path, ticks, endsAfterPath);
+	}
+
+	public ClimbSyncPayload {
+		if (path.size() > MAX_POINTS) {
+			// Fail where the mistake is made, not as a disconnect on the other side.
+			throw new IllegalArgumentException("Climb path with " + path.size() + " points");
+		}
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
