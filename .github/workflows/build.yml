@@ -21,9 +21,12 @@ jobs:
       - name: build and run server game tests
         run: ./gradlew build --stacktrace
       - name: run client game test in a virtual screen
+        timeout-minutes: 8
         run: |
-          which xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
-          xvfb-run -a ./gradlew runClientGameTest --stacktrace
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
+          # The default Xvfb screen has 8-bit colour, which cannot create an OpenGL window.
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" ./gradlew runClientGameTest --stacktrace
       - name: upload mod jar
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
