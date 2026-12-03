@@ -28,5 +28,7 @@
 	"message.alpineclimbing.tired": "Tracisz siły – uważaj na trudne chwyty",
 	"message.alpineclimbing.critical": "Zaraz odpadniesz!",
 	"hud.alpineclimbing.stamina": "Siły",
-	"hud.alpineclimbing.slip_risk": "Ryzyko ześlizgnięcia"
+	"hud.alpineclimbing.slip_risk": "Ryzyko ześlizgnięcia",
+	"message.alpineclimbing.edge_too_far": "Podejdź bliżej krawędzi",
+	"hud.alpineclimbing.edge": "Zejście z krawędzi"
 }

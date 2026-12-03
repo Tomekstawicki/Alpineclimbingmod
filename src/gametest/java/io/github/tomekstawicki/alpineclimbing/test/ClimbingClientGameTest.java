@@ -77,6 +77,22 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			check(Math.abs(playerY(context) - (base.getY() + HEIGHT)) < 0.05, "not on the summit: " + playerY(context));
 			checkHealth(world, "hurt while topping out");
 
+			// Stand on top, look down at the edge, climb over it and all the way back to the ground.
+			world.getServer().runCommand("tp @a %s %d %s 0 78".formatted(
+					base.getX() + 0.5, base.getY() + HEIGHT, base.getZ() + 0.5));
+			context.waitTicks(20);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(90);
+			checkClimbing(context, world, true, "could not climb down over the edge");
+			check(Math.abs(playerY(context) - (base.getY() + HEIGHT - 2)) < 0.05,
+					"not hanging below the edge: " + playerY(context));
+			context.getInput().holdKey(options -> options.keyDown);
+			context.waitFor(client -> !ClientClimb.isActive(), 300);
+			context.getInput().releaseKey(options -> options.keyDown);
+			context.waitTicks(20);
+			check(Math.abs(playerY(context) - base.getY()) < 0.05, "did not reach the ground: " + playerY(context));
+			checkHealth(world, "hurt while climbing down");
+
 			// Let go with the key: vanilla physics take over.
 			grabWall(context, world, base);
 			context.getInput().holdKey(options -> options.keyUp);

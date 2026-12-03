@@ -1,6 +1,6 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.3.0 – wspinaczka, wytrzymałość i odpadanie.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.3.1 – wspinaczka, wytrzymałość i odpadanie.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
@@ -14,6 +14,7 @@ lin (Etap 5), animacji i dźwięków, przechodzenia za narożnik.
 | Czynność | Klawisz |
 |---|---|
 | Chwycić ścianę | czekan w obu rękach, prawy przycisk na bloku na wysokości głowy |
+| Zejść ze szczytu | stań przy krawędzi, spójrz w dół i prawym przyciskiem kliknij wierzch skały |
 | Ruch | W / S / A / D (jeden blok na ruch) |
 | Trudny chwyt (żółty `!`) | puść klawisz i naciśnij jeszcze raz |
 | Puścić ścianę (spadasz!) | R (można zmienić w ustawieniach sterowania) |

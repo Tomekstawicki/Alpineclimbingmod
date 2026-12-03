@@ -20,7 +20,8 @@ public enum Refusal {
 	RELEASED,
 	TOO_TIRED,
 	EXHAUSTED,
-	SLIPPED;
+	SLIPPED,
+	EDGE_TOO_FAR;
 
 	public Component message() {
 		return Component.translatable("message.alpineclimbing." + name().toLowerCase(Locale.ROOT));

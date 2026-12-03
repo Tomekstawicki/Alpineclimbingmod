@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -105,14 +106,31 @@ public class ClimbingHud implements HudElement {
 			return;
 		}
 
-		SurfaceType type = ClimbingSurfaces.classify(client.level, hit.getBlockPos(), hit.getDirection());
+		BlockPos target = hit.getBlockPos();
+		Direction side = hit.getDirection();
+
+		// Looking at the top of a ledge: describe the wall below the edge that would be climbed down.
+		if (side == Direction.UP) {
+			target = ClimbRules.ledgeAt(client.level, target);
+			side = ClimbRules.isAbove(player, target)
+					? ClimbRules.findEdge(client.level, target, hit.getLocation())
+					: null;
+
+			if (side == null) {
+				return;
+			}
+
+			result.add(new Line(Component.translatable("hud.alpineclimbing.edge"), 0, 25, WHITE));
+		}
+
+		SurfaceType type = ClimbingSurfaces.classify(client.level, target, side);
 
 		switch (type) {
 			case NONE -> { }
 			case SMOOTH -> result.add(hint("smooth", RED));
 			case ICE -> result.add(hint("ice", YELLOW));
 			case ROCK, HARD_ROCK -> {
-				HoldQuality hold = ClimbingSurfaces.NATURAL_HOLDS.holdAt(hit.getBlockPos(), hit.getDirection(), type);
+				HoldQuality hold = ClimbingSurfaces.NATURAL_HOLDS.holdAt(target, side, type);
 				result.add(switch (hold) {
 					case EASY -> hint("hold_easy", GREEN);
 					case HARD -> hint("hold_hard", YELLOW);

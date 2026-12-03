@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,6 +28,9 @@ public final class ClimbRules {
 	 * (a jump is about 1.25 blocks). Otherwise the axes would cancel vanilla fall damage.
 	 */
 	private static final double MAX_START_FALL = 1.5;
+
+	/** Highest a player can be above a ledge (a jump) and still lower themselves over it. */
+	private static final double MAX_ABOVE_LEDGE = 1.25;
 
 	public enum MoveType {
 		/** One block to the next hold. */
@@ -76,6 +80,48 @@ public final class ClimbRules {
 		};
 	}
 
+	/** True when the player is higher than the top of the block, so can only reach its side over the edge. */
+	public static boolean isAbove(Player player, BlockPos ledge) {
+		return player.getY() >= ledge.getY() + 1 - 0.01;
+	}
+
+	/** The block to hold when the given top face is used: snow layers lie on top of the real ledge. */
+	public static BlockPos ledgeAt(Level level, BlockPos clicked) {
+		return level.getBlockState(clicked).is(Blocks.SNOW) ? clicked.below() : clicked;
+	}
+
+	/**
+	 * The side of a ledge with a drop (two blocks of open space) nearest to the clicked point, or null
+	 * when there is no such side to climb down.
+	 */
+	public static Direction findEdge(Level level, BlockPos ledge, Vec3 clicked) {
+		Direction best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos outside = ledge.relative(side);
+
+			if (!isOpen(level, outside) || !isOpen(level, outside.below())
+					|| ClimbingSurfaces.classify(level, ledge, side) == SurfaceType.NONE) {
+				continue;
+			}
+
+			double score = (clicked.x - ledge.getX() - 0.5) * side.getStepX()
+					+ (clicked.z - ledge.getZ() - 0.5) * side.getStepZ();
+
+			if (score > bestScore) {
+				best = side;
+				bestScore = score;
+			}
+		}
+
+		return best;
+	}
+
+	private static boolean isOpen(Level level, BlockPos pos) {
+		return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+	}
+
 	/** Checks grabbing a wall. On success the returned move leads from the player to the hold. */
 	public static Move planStart(Level level, Player player, BlockPos anchor, Direction face, HoldProvider holds) {
 		if (!canBeClimbing(player)) {
@@ -106,6 +152,12 @@ public final class ClimbRules {
 
 		Vec3 from = player.position();
 		Vec3 to = ClimbGeometry.hangingPosition(anchor, face);
+		SurfaceType type = ClimbingSurfaces.classify(level, anchor, face);
+
+		if (isAbove(player, anchor)) {
+			return planOverEdge(level, player, anchor, from, to, holds.holdAt(anchor, face, type));
+		}
+
 		double horizontal = Math.hypot(to.x - from.x, to.z - from.z);
 
 		if (horizontal > MAX_START_HORIZONTAL || Math.abs(to.y - from.y) > MAX_START_VERTICAL) {
@@ -120,8 +172,32 @@ public final class ClimbRules {
 			return Move.blocked(to.y < from.y ? Refusal.TOO_FAR : Refusal.NO_SPACE);
 		}
 
-		SurfaceType type = ClimbingSurfaces.classify(level, anchor, face);
 		return new Move(MoveType.STEP, null, anchor, List.of(from, corner, to), holds.holdAt(anchor, face, type));
+	}
+
+	/** Lowering oneself from the top of a wall to hang below its edge: pulling over the top, backwards. */
+	private static Move planOverEdge(Level level, Player player, BlockPos anchor, Vec3 from, Vec3 to,
+			HoldQuality hold) {
+		double centreX = anchor.getX() + 0.5;
+		double centreZ = anchor.getZ() + 0.5;
+		double top = anchor.getY() + 1;
+
+		if (from.y - top > MAX_ABOVE_LEDGE || Math.hypot(centreX - from.x, centreZ - from.z) > MAX_START_HORIZONTAL) {
+			return Move.blocked(Refusal.EDGE_TOO_FAR);
+		}
+
+		// Snow or a slab may cover the ledge, so look up to one block higher for room.
+		for (int sixteenth = 0; sixteenth <= 16; sixteenth++) {
+			double y = Math.max(from.y, top) + sixteenth / 16.0;
+			List<Vec3> path = List.of(from, new Vec3(from.x, y, from.z), new Vec3(centreX, y, centreZ),
+					new Vec3(to.x, y, to.z), to);
+
+			if (isPathFree(level, player, path)) {
+				return new Move(MoveType.STEP, null, anchor, path, hold);
+			}
+		}
+
+		return Move.blocked(Refusal.NO_SPACE);
 	}
 
 	public static Move planMove(Level level, Player player, BlockPos anchor, Direction face,

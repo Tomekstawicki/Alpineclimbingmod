@@ -28,5 +28,7 @@
 	"message.alpineclimbing.tired": "Getting tired: careful on hard holds",
 	"message.alpineclimbing.critical": "You are about to fall!",
 	"hud.alpineclimbing.stamina": "Stamina",
-	"hud.alpineclimbing.slip_risk": "Risk of slipping"
+	"hud.alpineclimbing.slip_risk": "Risk of slipping",
+	"message.alpineclimbing.edge_too_far": "Move closer to the edge",
+	"hud.alpineclimbing.edge": "Climb down over the edge"
 }

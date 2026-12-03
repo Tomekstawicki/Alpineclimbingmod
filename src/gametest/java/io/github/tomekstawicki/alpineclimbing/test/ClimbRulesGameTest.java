@@ -125,6 +125,29 @@ public class ClimbRulesGameTest {
 	}
 
 	@GameTest
+	public void climbsDownOverTheEdge(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+		Player player = climber(helper, 2);
+		BlockPos ledge = anchor(helper, 5);
+		Vec3 centre = Vec3.atBottomCenterOf(ledge.above());
+
+		// The wall is one block thick: the clicked point chooses the side.
+		require(helper, ClimbRules.findEdge(helper.getLevel(), ledge, centre.add(0, 0, 0.4)) == Direction.SOUTH, "south");
+		require(helper, ClimbRules.findEdge(helper.getLevel(), ledge, centre.add(0, 0, -0.4)) == Direction.NORTH, "north");
+		require(helper, ClimbRules.findEdge(helper.getLevel(), anchor(helper, 2), centre) == null, "no drop at the bottom");
+
+		player.snapTo(centre.x, centre.y, centre.z);
+		ClimbRules.Move move = ClimbRules.planStart(helper.getLevel(), player, ledge, FACE, EASY);
+		require(helper, move.type() == ClimbRules.MoveType.STEP, "refused: " + move.refusal());
+		require(helper, move.path().getLast().equals(ClimbGeometry.hangingPosition(ledge, FACE)), "wrong end");
+
+		player.snapTo(centre.x, centre.y, centre.z + 3);
+		move = ClimbRules.planStart(helper.getLevel(), player, ledge, FACE, EASY);
+		require(helper, move.refusal() == Refusal.EDGE_TOO_FAR, "from afar: " + move.refusal());
+		helper.succeed();
+	}
+
+	@GameTest
 	public void overhangBlocksTheWay(GameTestHelper helper) {
 		build(helper, Blocks.STONE);
 		helper.setBlock(new BlockPos(3, 4, 3), Blocks.STONE);

@@ -98,16 +98,30 @@ public final class ClimbingManager {
 	}
 
 	public static void register() {
-		// Right-clicking a wall with an ice axe in the main hand grabs it.
+		// Right-clicking a wall with an ice axe in the main hand grabs it. Right-clicking the top of a
+		// ledge next to a drop climbs down over the edge.
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (hand != InteractionHand.MAIN_HAND || player.isSpectator()
-					|| !player.getMainHandItem().is(holder -> holder.value() == ModItems.iceAxe())
-					|| ClimbingSurfaces.classify(level, hit.getBlockPos(), hit.getDirection()) == SurfaceType.NONE) {
+					|| !player.getMainHandItem().is(holder -> holder.value() == ModItems.iceAxe())) {
+				return InteractionResult.PASS;
+			}
+
+			BlockPos target = hit.getBlockPos();
+			Direction side = hit.getDirection();
+
+			if (side == Direction.UP) {
+				target = ClimbRules.ledgeAt(level, target);
+				side = ClimbRules.isAbove(player, target)
+						? ClimbRules.findEdge(level, target, hit.getLocation())
+						: null;
+			}
+
+			if (side == null || ClimbingSurfaces.classify(level, target, side) == SurfaceType.NONE) {
 				return InteractionResult.PASS;
 			}
 
 			if (player instanceof ServerPlayer serverPlayer) {
-				tryStart(serverPlayer, hit.getBlockPos(), hit.getDirection());
+				tryStart(serverPlayer, target, side);
 			}
 
 			return InteractionResult.SUCCESS;
@@ -151,7 +165,9 @@ public final class ClimbingManager {
 		Session session = new Session(player.level(), anchor, face);
 		SESSIONS.put(player.getUUID(), session);
 		player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, face));
-		beginMove(player, session, move, ATTACH_TICKS, 0.0f);
+		// Going over an edge is a long movement, as slow as pulling up over it.
+		int ticks = ClimbRules.isAbove(player, anchor) ? ModConfig.get().easyMoveTicks * 2 : ATTACH_TICKS;
+		beginMove(player, session, move, ticks, 0.0f);
 	}
 
 	public static void input(ServerPlayer player, ClimbDirection direction) {
