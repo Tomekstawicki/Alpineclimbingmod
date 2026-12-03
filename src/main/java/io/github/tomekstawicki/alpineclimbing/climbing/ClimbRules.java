@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
@@ -299,9 +300,13 @@ public final class ClimbRules {
 		double centreX = anchor.getX() + 0.5;
 		double centreZ = anchor.getZ() + 0.5;
 
+		// Eight snow layers are a little lower than a full block.
+		VoxelShape shape = level.getBlockState(ledgeBlock).getCollisionShape(level, ledgeBlock);
+		double surface = ledgeBlock.getY() + (shape.isEmpty() ? 1.0 : shape.max(Direction.Axis.Y));
+
 		// The ledge may be covered by snow layers or a slab, so look up to one block higher for room.
 		for (int sixteenth = 0; sixteenth <= 16; sixteenth++) {
-			double y = ledgeBlock.getY() + 1 + sixteenth / 16.0;
+			double y = surface + sixteenth / 16.0;
 			Vec3 edge = new Vec3(from.x, y, from.z);
 			Vec3 ledge = new Vec3(centreX, y, centreZ);
 			List<Vec3> path = List.of(from, edge, ledge);

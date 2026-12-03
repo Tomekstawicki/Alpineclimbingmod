@@ -153,7 +153,7 @@ public class ClimbRulesGameTest {
 
 	@GameTest
 	public void pullsOverSnowOnTheTop(GameTestHelper helper) {
-		build(helper, Blocks.STONE);
+		buildLow(helper);
 		Player player = climber(helper, 2);
 		BlockState layers = Blocks.SNOW.defaultBlockState();
 		BlockState block = Blocks.SNOW_BLOCK.defaultBlockState();
@@ -165,22 +165,25 @@ public class ClimbRulesGameTest {
 		expectTopOut(helper, player, 2.125, "layer on two snow blocks", block, block,
 				layers.setValue(SnowLayerBlock.LAYERS, 2));
 
-		helper.setBlock(new BlockPos(3, 8, 2), block);
-		ClimbRules.Move up = plan(helper, player, 5, ClimbDirection.UP);
+		for (int y = 4; y <= 6; y++) {
+			helper.setBlock(new BlockPos(3, y, 2), block);
+		}
+
+		ClimbRules.Move up = plan(helper, player, 3, ClimbDirection.UP);
 		require(helper, up.type() == ClimbRules.MoveType.BLOCKED, "climbed a thick snow wall: " + up);
 		helper.succeed();
 	}
 
 	@GameTest
 	public void climbsDownOverASnowCap(GameTestHelper helper) {
-		build(helper, Blocks.STONE);
-		helper.setBlock(new BlockPos(3, 6, 2), Blocks.SNOW_BLOCK);
-		helper.setBlock(new BlockPos(3, 7, 2), Blocks.SNOW_BLOCK);
+		buildLow(helper);
+		helper.setBlock(new BlockPos(3, 4, 2), Blocks.SNOW_BLOCK);
+		helper.setBlock(new BlockPos(3, 5, 2), Blocks.SNOW_BLOCK);
 		Player player = climber(helper, 2);
-		BlockPos ledge = ClimbRules.ledgeAt(helper.getLevel(), anchor(helper, 7));
-		require(helper, ledge.equals(anchor(helper, 5)), "ledge under the snow: " + ledge);
+		BlockPos ledge = ClimbRules.ledgeAt(helper.getLevel(), anchor(helper, 5));
+		require(helper, ledge.equals(anchor(helper, 3)), "ledge under the snow: " + ledge);
 
-		Vec3 top = Vec3.atBottomCenterOf(anchor(helper, 8));
+		Vec3 top = Vec3.atBottomCenterOf(anchor(helper, 6));
 		player.snapTo(top.x, top.y, top.z);
 		ClimbRules.Move move = ClimbRules.planStart(helper.getLevel(), player, ledge, FACE, EASY);
 		require(helper, move.type() == ClimbRules.MoveType.STEP, "refused: " + move.refusal());
@@ -191,14 +194,24 @@ public class ClimbRulesGameTest {
 	private static void expectTopOut(GameTestHelper helper, Player player, double height, String what,
 			BlockState... snow) {
 		for (int i = 0; i < 3; i++) {
-			helper.setBlock(new BlockPos(3, 6 + i, 2), i < snow.length ? snow[i] : Blocks.AIR.defaultBlockState());
+			helper.setBlock(new BlockPos(3, 4 + i, 2), i < snow.length ? snow[i] : Blocks.AIR.defaultBlockState());
 		}
 
-		ClimbRules.Move up = plan(helper, player, 5, ClimbDirection.UP);
+		ClimbRules.Move up = plan(helper, player, 3, ClimbDirection.UP);
 		require(helper, up.type() == ClimbRules.MoveType.TOP_OUT, what + ": " + up);
-		double ledge = helper.absolutePos(new BlockPos(3, 6, 2)).getY();
+		double ledge = helper.absolutePos(new BlockPos(3, 4, 2)).getY();
 		double end = up.path().getLast().y - ledge;
 		require(helper, Math.abs(end - height) < 1.0e-6, what + ": ends at " + end);
+	}
+
+	/** A wall two blocks high (y 2..3), leaving room for snow and a player below the ceiling of the test area. */
+	private static void buildLow(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+
+		for (int x = 2; x <= 4; x++) {
+			helper.setBlock(new BlockPos(x, 4, 2), Blocks.AIR);
+			helper.setBlock(new BlockPos(x, 5, 2), Blocks.AIR);
+		}
 	}
 
 	@GameTest
