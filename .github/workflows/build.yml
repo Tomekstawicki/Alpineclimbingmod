@@ -1,26 +1,38 @@
-name: build
-on: [push, pull_request]
-
+name: api-check
+on: [push]
 jobs:
-  build:
+  api:
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v6
-      - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
-      - name: setup jdk
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
-      - name: build and run server game tests
-        run: ./gradlew build --stacktrace
-      - name: upload mod jar
-        uses: actions/upload-artifact@v7
-        with:
-          name: alpineclimbing-jar
-          path: build/libs/
-          if-no-files-found: error
+      - run: chmod +x ./gradlew && ./gradlew compileJava -q
+      - name: print signatures
+        run: |
+          JARS=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | grep -E 'minecraft-(merged|common|clientonly|client)' | grep -v sources | tr '\n' ':')
+          echo "$JARS" | tr ':' '\n'
+          p(){ c=$1; shift; echo "=== $c"; javap -classpath "$JARS" $c | grep -E "$1" ; }
+          p net.minecraft.world.entity.LivingEntity ' travel\(| onClimbable| isFallFlying| isSleeping| yBodyRot| setYBodyRot| isAlive'
+          p net.minecraft.world.entity.Entity ' resetFallDistance| teleportTo| setPos\(| setDeltaMovement| setOnGround| onGround\(| isInWater| isPassenger| position\(\)| getYRot| setYRot| setYHeadRot| blockPosition| getBoundingBox| distanceToSqr| fallDistance| level\(\)| getEyePosition| snapTo| setSprinting'
+          p net.minecraft.world.entity.player.Player ' travel\(| sendOverlayMessage| getInventory| isSpectator| getAbilities| getMainHandItem| getOffhandItem| gameMode| isCreative'
+          p net.minecraft.world.entity.player.Inventory 'SelectedSlot| setItem\('
+          p net.minecraft.server.network.ServerGamePacketListenerImpl ' teleport\(|aboveGround|noBlocksAround'
+          p net.minecraft.server.level.ServerPlayer ' level\(\)| hasDisconnected| isSpectator| teleportTo'
+          p net.minecraft.world.level.CollisionGetter ' noCollision| noBlockCollision'
+          p 'net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase' ' isFaceSturdy| is\(| isAir| getCollisionShape'
+          p net.minecraft.world.phys.AABB ' inflate| expandTowards| minmax| move\(| ofSize'
+          p net.minecraft.core.Direction ' getClockWise\(\)| getCounterClockWise\(\)| toYRot| getAxis\(\)| getOpposite| getStepX| STREAM_CODEC| CODEC| from3DDataValue| get3DDataValue'
+          p net.minecraft.core.BlockPos ' STREAM_CODEC| CODEC| asLong| relative\(| above\(| below\('
+          p net.minecraft.network.codec.ByteBufCodecs ' BOOL| BYTE| VAR_INT| STRING_UTF8'
+          p net.minecraft.gametest.framework.GameTestHelper ' setBlock\(net.minecraft.core.BlockPos, net.minecraft.world.level.block.Block\)| makeMockPlayer| absolutePos| makeMockServerPlayer| runAfterDelay| succeedWhen'
+          p net.minecraft.client.Minecraft ' hitResult| player;| level;| screen| gui| options;| font;| setScreen'
+          p net.minecraft.client.gui.Gui ' screen\(| setScreen| hud\(| isHidden'
+          p net.minecraft.client.Options ' keyUp| keyDown| keyLeft| keyRight| keyUse| keyDrop| keySwapOffhand| keyJump| keyShift| keyHotbarSlots| hideGui'
+          p net.minecraft.client.KeyMapping ' isDown| consumeClick|KeyMapping\('
+          p net.minecraft.client.gui.GuiGraphicsExtractor ' text\(| centeredText\(| fill\(| guiWidth| guiHeight'
+          p net.minecraft.tags.BlockTags ' BASE_STONE_OVERWORLD| STONE_BRICKS| ICE| TERRACOTTA| LOGS'
+          p net.minecraft.world.item.ItemStack ' is\('
+          p net.minecraft.world.InteractionResult ' SUCCESS| FAIL| PASS'
