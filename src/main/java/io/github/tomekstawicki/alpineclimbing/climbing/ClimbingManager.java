@@ -85,6 +85,8 @@ public final class ClimbingManager {
 		int slipAt;
 		/** Counts strikes so that the two axes take turns. */
 		int strikes;
+		/** A piece of gear broke during this climb: that is the reason to give if it ends in a fall. */
+		boolean gearBroke;
 
 		Session(ServerLevel level, BlockPos anchor, Direction face) {
 			this.level = level;
@@ -286,7 +288,7 @@ public final class ClimbingManager {
 		}
 
 		if (!ClimbRules.hasTwoAxes(player)) {
-			return Refusal.NEEDS_TWO_AXES;
+			return session.gearBroke ? Refusal.GEAR_BROKE : Refusal.NEEDS_TWO_AXES;
 		}
 
 		BlockPos holding = session.move == null ? session.anchor : session.move.anchor();
@@ -294,7 +296,7 @@ public final class ClimbingManager {
 		Refusal surface = holdingRefusal(player, holding, session.face);
 
 		if (surface != null) {
-			return surface;
+			return session.gearBroke ? Refusal.GEAR_BROKE : surface;
 		}
 
 		player.resetFallDistance();
@@ -451,6 +453,8 @@ public final class ClimbingManager {
 		float before = GearCondition.left(axe);
 		axe.hurtAndBreak(target == SurfaceType.HARD_ROCK || target == SurfaceType.HARD_ICE ? 2 : 1, player, slot);
 
+		session.gearBroke |= axe.isEmpty();
+
 		if (before >= GearCondition.WORN && !axe.isEmpty() && GearCondition.left(axe) < GearCondition.WORN) {
 			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.axe_worn"));
 		}
@@ -458,6 +462,7 @@ public final class ClimbingManager {
 		if (ice) {
 			float cramponsBefore = GearCondition.left(GearManager.crampons(player));
 			GearManager.damageCrampons(player, 1);
+			session.gearBroke |= !GearManager.hasCrampons(player);
 
 			if (cramponsBefore >= GearCondition.WORN && GearManager.hasCrampons(player)
 					&& GearCondition.left(GearManager.crampons(player)) < GearCondition.WORN) {

@@ -37,5 +37,6 @@
 	"message.alpineclimbing.crampons_broke": "Your crampons broke!",
 	"message.alpineclimbing.axe_worn": "An ice axe is badly worn",
 	"message.alpineclimbing.crampons_worn": "Your crampons are badly worn",
-	"key.alpineclimbing.take_off_crampons": "Take off crampons"
+	"key.alpineclimbing.take_off_crampons": "Take off crampons",
+	"message.alpineclimbing.gear_broke": "Your gear broke: you fall!"
 }

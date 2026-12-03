@@ -37,5 +37,6 @@
 	"message.alpineclimbing.crampons_broke": "Raki pękły!",
 	"message.alpineclimbing.axe_worn": "Czekan jest mocno zużyty",
 	"message.alpineclimbing.crampons_worn": "Raki są mocno zużyte",
-	"key.alpineclimbing.take_off_crampons": "Zdejmij raki"
+	"key.alpineclimbing.take_off_crampons": "Zdejmij raki",
+	"message.alpineclimbing.gear_broke": "Sprzęt pękł – odpadasz!"
 }

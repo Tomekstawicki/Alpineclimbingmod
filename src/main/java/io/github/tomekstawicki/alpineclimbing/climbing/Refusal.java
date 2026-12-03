@@ -21,7 +21,8 @@ public enum Refusal {
 	TOO_TIRED,
 	EXHAUSTED,
 	SLIPPED,
-	EDGE_TOO_FAR;
+	EDGE_TOO_FAR,
+	GEAR_BROKE;
 
 	public Component message() {
 		return Component.translatable("message.alpineclimbing." + name().toLowerCase(Locale.ROOT));
