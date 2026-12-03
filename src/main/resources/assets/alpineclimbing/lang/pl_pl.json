@@ -3,6 +3,7 @@
 	"item.alpineclimbing.crampons": "Raki",
 	"itemGroup.alpineclimbing": "Alpine Climbing",
 	"message.alpineclimbing.needs_two_axes": "Potrzebujesz dwóch czekanów – po jednym w każdej ręce",
+	"message.alpineclimbing.falling": "Spadasz zbyt szybko, żeby się chwycić",
 	"message.alpineclimbing.bad_state": "Teraz nie możesz się wspinać",
 	"message.alpineclimbing.not_climbable": "Po tej powierzchni nie da się wspinać",
 	"message.alpineclimbing.smooth": "Zbyt gładka powierzchnia – nie ma się czego chwycić",

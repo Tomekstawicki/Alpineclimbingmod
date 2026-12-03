@@ -20,6 +20,11 @@ public final class ClimbRules {
 	/** How far the player may be from the hanging position when grabbing a wall. */
 	private static final double MAX_START_HORIZONTAL = 1.6;
 	private static final double MAX_START_VERTICAL = 1.25;
+	/**
+	 * Grabbing a wall resets the fall distance, so it is only possible before a real fall begins
+	 * (a jump is about 1.25 blocks). Otherwise the axes would cancel vanilla fall damage.
+	 */
+	private static final double MAX_START_FALL = 1.5;
 
 	public enum MoveType {
 		/** One block to the next hold. */
@@ -75,6 +80,10 @@ public final class ClimbRules {
 			return Move.blocked(Refusal.BAD_STATE);
 		}
 
+		if (player.fallDistance > MAX_START_FALL) {
+			return Move.blocked(Refusal.FALLING);
+		}
+
 		if (!hasTwoAxes(player)) {
 			return Move.blocked(Refusal.NEEDS_TWO_AXES);
 		}
@@ -101,7 +110,8 @@ public final class ClimbRules {
 		Vec3 corner = new Vec3(from.x, to.y, from.z);
 
 		if (!isPathFree(level, player, List.of(from, corner, to))) {
-			return Move.blocked(Refusal.NO_SPACE);
+			// Aiming too low would put the feet into the ground: say how to do it right.
+			return Move.blocked(to.y < from.y ? Refusal.TOO_FAR : Refusal.NO_SPACE);
 		}
 
 		SurfaceType type = ClimbingSurfaces.classify(level, anchor, face);

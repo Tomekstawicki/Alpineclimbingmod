@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 public enum Refusal {
 	NEEDS_TWO_AXES,
 	BAD_STATE,
+	FALLING,
 	NOT_CLIMBABLE,
 	SMOOTH,
 	NEEDS_CRAMPONS,

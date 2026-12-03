@@ -3,6 +3,7 @@
 	"item.alpineclimbing.crampons": "Crampons",
 	"itemGroup.alpineclimbing": "Alpine Climbing",
 	"message.alpineclimbing.needs_two_axes": "You need two ice axes, one in each hand",
+	"message.alpineclimbing.falling": "Falling too fast to catch the wall",
 	"message.alpineclimbing.bad_state": "You cannot climb right now",
 	"message.alpineclimbing.not_climbable": "This surface cannot be climbed",
 	"message.alpineclimbing.smooth": "Too smooth: there is nothing to hold on to",

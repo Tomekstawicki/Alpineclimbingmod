@@ -43,6 +43,15 @@ public class ClimbRulesGameTest {
 	}
 
 	@GameTest
+	public void cannotCatchTheWallWhileFalling(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+		Player player = climber(helper, 2);
+		player.fallDistance = 6.0;
+		expectStart(helper, player, EASY, Refusal.FALLING, "grab during a long fall");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void refusesWrongSurfaces(GameTestHelper helper) {
 		Player player = climber(helper, 2);
 
