@@ -1,0 +1,28 @@
+package io.github.tomekstawicki.alpineclimbing;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.minecraft.resources.Identifier;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+
+import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+
+public class AlpineClimbing implements ModInitializer {
+	public static final String MOD_ID = "alpineclimbing";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		ModConfig config = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json"));
+		ModItems.register(config);
+		LOGGER.info("Alpine Climbing initialized");
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

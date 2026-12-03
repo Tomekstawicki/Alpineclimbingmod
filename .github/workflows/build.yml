@@ -1,0 +1,26 @@
+name: build
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build and run server game tests
+        run: ./gradlew build --stacktrace
+      - name: upload mod jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: alpineclimbing-jar
+          path: build/libs/
+          if-no-files-found: error

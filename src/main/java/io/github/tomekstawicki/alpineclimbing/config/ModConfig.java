@@ -1,0 +1,64 @@
+package io.github.tomekstawicki.alpineclimbing.config;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+
+/**
+ * Settings stored in config/alpineclimbing.json. Only settings that the mod actually uses are listed;
+ * new ones are added together with the system that reads them.
+ */
+public class ModConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final int MIN_DURABILITY = 1;
+	private static final int MAX_DURABILITY = 10_000;
+
+	private static ModConfig current = new ModConfig();
+
+	public int iceAxeDurability = 350;
+	public int cramponsDurability = 300;
+
+	public static ModConfig get() {
+		return current;
+	}
+
+	/**
+	 * Reads the config, creating it with default values when missing. A broken file is left untouched
+	 * (so the player can fix it) and defaults are used instead.
+	 */
+	public static ModConfig load(Path file) {
+		ModConfig config = new ModConfig();
+
+		try {
+			if (Files.exists(file)) {
+				ModConfig read = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), ModConfig.class);
+
+				if (read != null) {
+					config = read;
+				}
+
+				config.validate();
+			} else {
+				Files.createDirectories(file.getParent());
+				Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
+			}
+		} catch (IOException | JsonParseException e) {
+			AlpineClimbing.LOGGER.warn("Could not read or write {}, using default settings", file, e);
+		}
+
+		current = config;
+		return config;
+	}
+
+	void validate() {
+		iceAxeDurability = Math.clamp(iceAxeDurability, MIN_DURABILITY, MAX_DURABILITY);
+		cramponsDurability = Math.clamp(cramponsDurability, MIN_DURABILITY, MAX_DURABILITY);
+	}
+}
