@@ -40,6 +40,10 @@ public class ModConfig {
 	public double staminaRegenPerSecond = 6.0;
 	/** Chance (percent) of slipping on a hard hold with no stamina left. 0 turns slipping off. */
 	public int slipChanceMaxPercent = 35;
+	/** Moves on ice cost this many times more stamina than on rock. */
+	public double staminaIceCostFactor = 1.2;
+	/** Extra chance (percent) of slipping on a hard hold with gear about to break. */
+	public int wornGearSlipPercent = 10;
 
 	public static ModConfig get() {
 		return current;
@@ -87,6 +91,8 @@ public class ModConfig {
 		staminaHangDrainPerSecond = valid(staminaHangDrainPerSecond, 0, 20, defaults.staminaHangDrainPerSecond);
 		staminaRegenPerSecond = valid(staminaRegenPerSecond, 0.1, 100, defaults.staminaRegenPerSecond);
 		slipChanceMaxPercent = Math.clamp(slipChanceMaxPercent, 0, 100);
+		staminaIceCostFactor = valid(staminaIceCostFactor, 0.5, 5, defaults.staminaIceCostFactor);
+		wornGearSlipPercent = Math.clamp(wornGearSlipPercent, 0, 100);
 	}
 
 	private static double valid(double value, double min, double max, double fallback) {

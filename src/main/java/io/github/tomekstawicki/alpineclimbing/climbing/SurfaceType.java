@@ -8,9 +8,15 @@ public enum SurfaceType {
 	SMOOTH,
 	ROCK,
 	HARD_ROCK,
-	ICE;
+	ICE,
+	/** Very hard ice, difficult for axe and crampon points. */
+	HARD_ICE;
 
 	public boolean isRock() {
 		return this == ROCK || this == HARD_ROCK;
+	}
+
+	public boolean isIce() {
+		return this == ICE || this == HARD_ICE;
 	}
 }

@@ -24,6 +24,7 @@ import io.github.tomekstawicki.alpineclimbing.climbing.HoldProvider;
 import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.Refusal;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
@@ -75,6 +76,20 @@ public class ClimbRulesGameTest {
 		expectStart(helper, player, EASY, Refusal.NEEDS_CRAMPONS, "ice");
 		build(helper, Blocks.STONE);
 		expectStart(helper, player, NOTHING, Refusal.NO_HOLD, "face without a hold");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void cramponsOpenIceButNotSmoothStone(GameTestHelper helper) {
+		Player player = climber(helper, 2);
+		GearManager.setCrampons(player, new ItemStack(ModItems.crampons()));
+		build(helper, Blocks.PACKED_ICE);
+		expectStart(helper, player, EASY, null, "ice with crampons");
+		build(helper, Blocks.SMOOTH_STONE);
+		expectStart(helper, player, EASY, Refusal.SMOOTH, "smooth stone with crampons");
+		GearManager.setCrampons(player, ItemStack.EMPTY);
+		build(helper, Blocks.PACKED_ICE);
+		expectStart(helper, player, EASY, Refusal.NEEDS_CRAMPONS, "ice after taking them off");
 		helper.succeed();
 	}
 

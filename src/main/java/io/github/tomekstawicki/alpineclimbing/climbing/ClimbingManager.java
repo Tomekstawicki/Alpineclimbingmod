@@ -15,6 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -29,6 +32,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
+import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
@@ -78,6 +83,8 @@ public final class ClimbingManager {
 		float costPerTick;
 		/** Tick of the current move at which the hand slips, or 0. */
 		int slipAt;
+		/** Counts strikes so that the two axes take turns. */
+		int strikes;
 
 		Session(ServerLevel level, BlockPos anchor, Direction face) {
 			this.level = level;
@@ -209,7 +216,7 @@ public final class ClimbingManager {
 
 		Vec3 position = ClimbGeometry.hangingPosition(saved.anchor(), saved.face());
 
-		if (!player.isAlive() || !ClimbingSurfaces.classify(player.level(), saved.anchor(), saved.face()).isRock()
+		if (!player.isAlive() || holdingRefusal(player, saved.anchor(), saved.face()) != null
 				|| !ClimbRules.isPathFree(player.level(), player, List.of(position, position))) {
 			player.removeAttached(SAVED_CLIMB);
 			return;
@@ -219,6 +226,17 @@ public final class ClimbingManager {
 		session.syncDelay = JOIN_SYNC_DELAY;
 		SESSIONS.put(player.getUUID(), session);
 		player.connection.teleport(position.x, position.y, position.z, ClimbGeometry.wallYaw(saved.face()), player.getXRot());
+	}
+
+	/** Why the held block can no longer be held, or null. */
+	private static Refusal holdingRefusal(ServerPlayer player, BlockPos pos, Direction face) {
+		SurfaceType type = ClimbingSurfaces.classify(player.level(), pos, face);
+
+		if (type.isIce()) {
+			return GearManager.hasCrampons(player) ? null : Refusal.NEEDS_CRAMPONS;
+		}
+
+		return type.isRock() ? null : Refusal.LOST_GRIP;
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -273,8 +291,10 @@ public final class ClimbingManager {
 
 		BlockPos holding = session.move == null ? session.anchor : session.move.anchor();
 
-		if (!ClimbingSurfaces.classify(session.level, holding, session.face).isRock()) {
-			return Refusal.LOST_GRIP;
+		Refusal surface = holdingRefusal(player, holding, session.face);
+
+		if (surface != null) {
+			return surface;
 		}
 
 		player.resetFallDistance();
@@ -396,15 +416,54 @@ public final class ClimbingManager {
 		if (!player.isCreative() && move.type() != ClimbRules.MoveType.DISMOUNT) {
 			float stamina = StaminaManager.get(player);
 			ticks = (int) Math.round(ticks * StaminaRules.slowdown(stamina));
+			SurfaceType target = ClimbingSurfaces.classify(session.level, move.anchor(), session.face);
+			boolean ice = target.isIce()
+					|| ClimbingSurfaces.classify(session.level, session.anchor, session.face).isIce();
 			cost = StaminaRules.moveCost(config, move.hold(), direction);
-			float chance = StaminaRules.slipChance(config, stamina, move.hold());
+
+			if (ice) {
+				cost *= (float) config.staminaIceCostFactor;
+			}
+
+			// The state of the gear before this strike decides whether it lets the climber down.
+			float chance = StaminaRules.slipChance(config, stamina, move.hold())
+					+ GearCondition.slipChance(config, worstGear(player, ice), move.hold());
 			double roll = slipRoll != null ? slipRoll.getAsDouble() : player.getRandom().nextFloat();
 			slips = chance > 0.0f && roll < chance;
+			wearGear(player, session, target, ice);
 		}
 
 		beginMove(player, session, move, ticks, cost);
 		// The hand gives way halfway to the new hold.
 		session.slipAt = slips ? Math.max(1, ticks / 2) : 0;
+	}
+
+	/** Share of durability left on the most worn piece of gear in use. */
+	public static float worstGear(Player player, boolean ice) {
+		float worst = Math.min(GearCondition.left(player.getMainHandItem()), GearCondition.left(player.getOffhandItem()));
+		return ice ? Math.min(worst, GearCondition.left(GearManager.crampons(player))) : worst;
+	}
+
+	/** One axe strikes for each move; hard material wears it twice as fast. Crampons wear on ice. */
+	private static void wearGear(ServerPlayer player, Session session, SurfaceType target, boolean ice) {
+		EquipmentSlot slot = session.strikes++ % 2 == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+		ItemStack axe = player.getItemBySlot(slot);
+		float before = GearCondition.left(axe);
+		axe.hurtAndBreak(target == SurfaceType.HARD_ROCK || target == SurfaceType.HARD_ICE ? 2 : 1, player, slot);
+
+		if (before >= GearCondition.WORN && !axe.isEmpty() && GearCondition.left(axe) < GearCondition.WORN) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.axe_worn"));
+		}
+
+		if (ice) {
+			float cramponsBefore = GearCondition.left(GearManager.crampons(player));
+			GearManager.damageCrampons(player, 1);
+
+			if (cramponsBefore >= GearCondition.WORN && GearManager.hasCrampons(player)
+					&& GearCondition.left(GearManager.crampons(player)) < GearCondition.WORN) {
+				player.sendOverlayMessage(Component.translatable("message.alpineclimbing.crampons_worn"));
+			}
+		}
 	}
 
 	private static void beginMove(ServerPlayer player, Session session, ClimbRules.Move move, int ticks, float cost) {

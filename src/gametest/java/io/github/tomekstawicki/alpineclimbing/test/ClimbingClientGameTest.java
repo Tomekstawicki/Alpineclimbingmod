@@ -1,10 +1,13 @@
 package io.github.tomekstawicki.alpineclimbing.test;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -18,6 +21,8 @@ import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingSurfaces;
 import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
+import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
 /** Plays the whole climb in a real client and integrated server, using only keys. */
@@ -172,18 +177,128 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			float left = clientStamina(context);
 			check(left > 10, "ran out instead of slipping: " + left);
 
+			// Ice: refused without crampons, climbed with them.
+			BlockPos ice = world.getServer().computeOnServer(server -> findEasyIceColumn(base));
+			buildWall(world, ice, "packed_ice");
+			setStamina(world, 100);
+			standBefore(context, world, ice);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(20);
+			checkClimbing(context, world, false, "climbed ice without crampons");
+
+			// Put the crampons on by using them, looking at the sky.
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with alpineclimbing:crampons");
+			world.getServer().runCommand("tp @a %s %d %s 0 -80".formatted(
+					ice.getX() + 0.5, ice.getY(), ice.getZ() + 4.5));
+			context.waitTicks(20);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(20);
+			check(context.computeOnClient(client -> GearManager.hasCrampons(client.player)), "crampons not put on");
+
+			// Drawing them on the player model must not break anything.
+			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			context.waitTicks(20);
+			context.takeScreenshot("crampons");
+			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with alpineclimbing:ice_axe");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with alpineclimbing:ice_axe");
+			grabWall(context, world, ice);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> client.player.getY() >= ice.getY() + 1.99, 200);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(20);
+			int axeWear = world.getServer().computeOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				return player.getMainHandItem().getDamageValue() + player.getOffhandItem().getDamageValue();
+			});
+			check(axeWear >= 2, "axes did not wear: " + axeWear);
+			int cramponWear = context.computeOnClient(client -> GearManager.crampons(client.player).getDamageValue());
+			check(cramponWear >= 2, "crampons did not wear: " + cramponWear);
+
+			context.getInput().pressKey(AlpineClimbingClient.takeOffKey());
+			context.waitTicks(10);
+			check(context.computeOnClient(client -> GearManager.hasCrampons(client.player)), "taken off on the wall");
+
+			// Crampons about to break give way, and the climber falls from the ice.
+			world.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				ItemStack worn = GearManager.crampons(player).copy();
+				worn.setDamageValue(worn.getMaxDamage() - 1);
+				GearManager.setCrampons(player, worn);
+			});
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> !ClientClimb.isActive(), 100);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(30);
+			checkClimbing(context, world, false, "still on ice without crampons");
+			check(!context.computeOnClient(client -> GearManager.hasCrampons(client.player)), "broken crampons kept");
+
+			// Taking off on the ground returns them to the inventory.
+			world.getServer().runOnServer(server -> GearManager.setCrampons(
+					server.getPlayerList().getPlayers().getFirst(), new ItemStack(ModItems.crampons())));
+			context.waitTicks(10);
+			context.getInput().pressKey(AlpineClimbingClient.takeOffKey());
+			context.waitTicks(20);
+			check(world.getServer().computeOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				return !GearManager.hasCrampons(player)
+						&& player.getInventory().contains(stack -> stack.is(holder -> holder.value() == ModItems.crampons()));
+			}), "crampons not back in the inventory");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with alpineclimbing:ice_axe");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with alpineclimbing:ice_axe");
+
 			// Losing an axe ends the climb.
 			setStamina(world, 100);
 			grabWall(context, world, base);
 			world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
 			context.waitTicks(20);
 			checkClimbing(context, world, false, "climbing with one axe");
+
+			// Worn crampons drop on death.
+			world.getServer().runCommand("clear @a");
+			world.getServer().runOnServer(server -> GearManager.setCrampons(
+					server.getPlayerList().getPlayers().getFirst(), new ItemStack(ModItems.crampons())));
+			world.getServer().runCommand("kill @a");
+			context.waitTicks(20);
+			check(world.getServer().computeOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				return !GearManager.hasCrampons(player) && !player.level().getEntitiesOfClass(ItemEntity.class,
+						player.getBoundingBox().inflate(6),
+						item -> item.getItem().is(holder -> holder.value() == ModItems.crampons())).isEmpty();
+			}), "crampons did not drop on death");
+			context.runOnClient(client -> client.player.respawn());
+			context.waitTicks(40);
 		}
 	}
 
 	private static void buildWall(TestSingleplayerContext world, BlockPos base) {
-		world.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(
-				base.getX() - 1, base.getY(), base.getZ(), base.getX() + 1, base.getY() + HEIGHT - 1, base.getZ()));
+		buildWall(world, base, "stone");
+	}
+
+	private static void buildWall(TestSingleplayerContext world, BlockPos base, String block) {
+		world.getServer().runCommand("fill %d %d %d %d %d %d minecraft:%s".formatted(
+				base.getX() - 1, base.getY(), base.getZ(), base.getX() + 1, base.getY() + HEIGHT - 1, base.getZ(),
+				block));
+	}
+
+	/** A column far from the other walls whose ice faces are all easy. */
+	private static BlockPos findEasyIceColumn(BlockPos first) {
+		for (int offset = 12; offset < 600; offset++) {
+			BlockPos base = first.west(offset);
+			boolean easy = true;
+
+			for (int y = 1; y < HEIGHT; y++) {
+				easy &= ClimbingSurfaces.NATURAL_HOLDS.holdAt(base.above(y), Direction.SOUTH, SurfaceType.ICE)
+						== HoldQuality.EASY;
+			}
+
+			if (easy) {
+				return base;
+			}
+		}
+
+		throw new AssertionError("no easy ice column found");
 	}
 
 	/** A column with an easy hold at head height and a hard one right above it, away from the first wall. */
@@ -210,10 +325,14 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 		return context.computeOnClient((Minecraft client) -> StaminaManager.get(client.player));
 	}
 
-	private static void grabWall(ClientGameTestContext context, TestSingleplayerContext world, BlockPos base) {
+	private static void standBefore(ClientGameTestContext context, TestSingleplayerContext world, BlockPos base) {
 		world.getServer().runCommand("tp @a %s %d %s 180 0".formatted(
 				base.getX() + 0.5, base.getY(), base.getZ() + 1.8));
 		context.waitTicks(20);
+	}
+
+	private static void grabWall(ClientGameTestContext context, TestSingleplayerContext world, BlockPos base) {
+		standBefore(context, world, base);
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(20);
 		checkClimbing(context, world, true, "right click did not start climbing");

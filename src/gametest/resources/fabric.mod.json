@@ -8,7 +8,8 @@
 		"fabric-gametest": [
 			"io.github.tomekstawicki.alpineclimbing.test.EquipmentGameTest",
 			"io.github.tomekstawicki.alpineclimbing.test.ClimbRulesGameTest",
-			"io.github.tomekstawicki.alpineclimbing.test.StaminaGameTest"
+			"io.github.tomekstawicki.alpineclimbing.test.StaminaGameTest",
+			"io.github.tomekstawicki.alpineclimbing.test.GearGameTest"
 		],
 		"fabric-client-gametest": [
 			"io.github.tomekstawicki.alpineclimbing.test.ClimbingClientGameTest"

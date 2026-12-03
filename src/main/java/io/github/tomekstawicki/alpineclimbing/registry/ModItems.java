@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.item.CramponsItem;
 
 public final class ModItems {
 	public static final ResourceKey<Item> ICE_AXE_KEY = key("ice_axe");
@@ -40,7 +41,7 @@ public final class ModItems {
 				.durability(config.iceAxeDurability)
 				.repairable(ItemTags.IRON_TOOL_MATERIALS)
 				.enchantable(14));
-		crampons = register(CRAMPONS_KEY, Item::new, new Item.Properties()
+		crampons = register(CRAMPONS_KEY, CramponsItem::new, new Item.Properties()
 				.durability(config.cramponsDurability)
 				.repairable(ItemTags.IRON_TOOL_MATERIALS)
 				.enchantable(14));

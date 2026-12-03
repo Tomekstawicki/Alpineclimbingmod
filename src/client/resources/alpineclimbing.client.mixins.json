@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.tomekstawicki.alpineclimbing.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["LivingEntityTravelMixin"],
+	"client": ["AvatarRendererMixin", "LivingEntityTravelMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

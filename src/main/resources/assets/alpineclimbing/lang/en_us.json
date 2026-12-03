@@ -7,7 +7,7 @@
 	"message.alpineclimbing.bad_state": "You cannot climb right now",
 	"message.alpineclimbing.not_climbable": "This surface cannot be climbed",
 	"message.alpineclimbing.smooth": "Too smooth: there is nothing to hold on to",
-	"message.alpineclimbing.needs_crampons": "Ice needs crampons (they will work in the next stage)",
+	"message.alpineclimbing.needs_crampons": "Ice needs crampons: hold them and right-click",
 	"message.alpineclimbing.no_hold": "No hold there",
 	"message.alpineclimbing.no_space": "There is no room there",
 	"message.alpineclimbing.too_far": "Too far: step closer or aim at head height",
@@ -30,5 +30,12 @@
 	"hud.alpineclimbing.stamina": "Stamina",
 	"hud.alpineclimbing.slip_risk": "Risk of slipping",
 	"message.alpineclimbing.edge_too_far": "Move closer to the edge",
-	"hud.alpineclimbing.edge": "Climb down over the edge"
+	"hud.alpineclimbing.edge": "Climb down over the edge",
+	"message.alpineclimbing.crampons_on": "You put on the crampons",
+	"message.alpineclimbing.crampons_off": "You take off the crampons",
+	"message.alpineclimbing.not_on_the_wall": "You cannot take crampons off on the wall",
+	"message.alpineclimbing.crampons_broke": "Your crampons broke!",
+	"message.alpineclimbing.axe_worn": "An ice axe is badly worn",
+	"message.alpineclimbing.crampons_worn": "Your crampons are badly worn",
+	"key.alpineclimbing.take_off_crampons": "Take off crampons"
 }

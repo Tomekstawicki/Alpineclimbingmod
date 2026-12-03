@@ -18,6 +18,9 @@ public final class ClimbingSurfaces {
 	private static final int ROCK_HARD = 22;
 	private static final int HARD_ROCK_EASY = 30;
 	private static final int HARD_ROCK_HARD = 55;
+	// Axes bite anywhere in ice: no faces without a hold.
+	private static final int ICE_EASY = 65;
+	private static final int HARD_ICE_EASY = 20;
 
 	public static final HoldProvider NATURAL_HOLDS = ClimbingSurfaces::naturalHold;
 
@@ -40,6 +43,11 @@ public final class ClimbingSurfaces {
 			return SurfaceType.SMOOTH;
 		}
 
+		// Checked first: blue ice is also in the general ice tag.
+		if (state.is(ModTags.CLIMBABLE_HARD_ICE)) {
+			return SurfaceType.HARD_ICE;
+		}
+
 		if (state.is(ModTags.CLIMBABLE_ICE)) {
 			return SurfaceType.ICE;
 		}
@@ -52,7 +60,7 @@ public final class ClimbingSurfaces {
 	}
 
 	private static HoldQuality naturalHold(BlockPos pos, Direction face, SurfaceType type) {
-		if (!type.isRock()) {
+		if (!type.isRock() && !type.isIce()) {
 			return HoldQuality.NONE;
 		}
 
@@ -63,8 +71,17 @@ public final class ClimbingSurfaces {
 		hash ^= hash >>> 31;
 		int roll = (int) Math.floorMod(hash, 100L);
 
-		int easy = type == SurfaceType.ROCK ? ROCK_EASY : HARD_ROCK_EASY;
-		int hard = type == SurfaceType.ROCK ? ROCK_HARD : HARD_ROCK_HARD;
+		int easy = switch (type) {
+			case ROCK -> ROCK_EASY;
+			case HARD_ROCK -> HARD_ROCK_EASY;
+			case ICE -> ICE_EASY;
+			default -> HARD_ICE_EASY;
+		};
+		int hard = switch (type) {
+			case ROCK -> ROCK_HARD;
+			case HARD_ROCK -> HARD_ROCK_HARD;
+			default -> 100 - easy;
+		};
 
 		if (roll < easy) {
 			return HoldQuality.EASY;

@@ -7,7 +7,7 @@
 	"message.alpineclimbing.bad_state": "Teraz nie możesz się wspinać",
 	"message.alpineclimbing.not_climbable": "Po tej powierzchni nie da się wspinać",
 	"message.alpineclimbing.smooth": "Zbyt gładka powierzchnia – nie ma się czego chwycić",
-	"message.alpineclimbing.needs_crampons": "Lód wymaga raków (będą działać w następnym etapie)",
+	"message.alpineclimbing.needs_crampons": "Lód wymaga raków – załóż je (trzymaj w ręce i kliknij prawym)",
 	"message.alpineclimbing.no_hold": "Brak chwytu w tym miejscu",
 	"message.alpineclimbing.no_space": "Nie ma tam miejsca",
 	"message.alpineclimbing.too_far": "Za daleko – podejdź lub celuj na wysokości głowy",
@@ -30,5 +30,12 @@
 	"hud.alpineclimbing.stamina": "Siły",
 	"hud.alpineclimbing.slip_risk": "Ryzyko ześlizgnięcia",
 	"message.alpineclimbing.edge_too_far": "Podejdź bliżej krawędzi",
-	"hud.alpineclimbing.edge": "Zejście z krawędzi"
+	"hud.alpineclimbing.edge": "Zejście z krawędzi",
+	"message.alpineclimbing.crampons_on": "Zakładasz raki",
+	"message.alpineclimbing.crampons_off": "Zdejmujesz raki",
+	"message.alpineclimbing.not_on_the_wall": "Nie zdejmiesz raków na ścianie",
+	"message.alpineclimbing.crampons_broke": "Raki pękły!",
+	"message.alpineclimbing.axe_worn": "Czekan jest mocno zużyty",
+	"message.alpineclimbing.crampons_worn": "Raki są mocno zużyte",
+	"key.alpineclimbing.take_off_crampons": "Zdejmij raki"
 }

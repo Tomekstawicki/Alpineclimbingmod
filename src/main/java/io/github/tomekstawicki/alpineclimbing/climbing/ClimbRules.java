@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
@@ -74,14 +75,15 @@ public final class ClimbRules {
 	}
 
 	/** Returns why the wall face cannot be held, or null when it can. */
-	public static Refusal surfaceRefusal(Level level, BlockPos pos, Direction face, HoldProvider holds) {
+	public static Refusal surfaceRefusal(Level level, BlockPos pos, Direction face, HoldProvider holds,
+			boolean crampons) {
 		SurfaceType type = ClimbingSurfaces.classify(level, pos, face);
 
 		return switch (type) {
 			case NONE -> Refusal.NOT_CLIMBABLE;
 			case SMOOTH -> Refusal.SMOOTH;
-			// Crampons can be worn from the equipment stage on; until then ice stays closed.
-			case ICE -> Refusal.NEEDS_CRAMPONS;
+			case ICE, HARD_ICE -> !crampons ? Refusal.NEEDS_CRAMPONS
+					: holds.holdAt(pos, face, type) == HoldQuality.NONE ? Refusal.NO_HOLD : null;
 			case ROCK, HARD_ROCK -> holds.holdAt(pos, face, type) == HoldQuality.NONE ? Refusal.NO_HOLD : null;
 		};
 	}
@@ -179,7 +181,7 @@ public final class ClimbRules {
 			return Move.blocked(Refusal.TOO_TIRED);
 		}
 
-		Refusal refusal = surfaceRefusal(level, anchor, face, holds);
+		Refusal refusal = surfaceRefusal(level, anchor, face, holds, GearManager.hasCrampons(player));
 
 		if (refusal != null) {
 			return Move.blocked(refusal);
@@ -260,7 +262,7 @@ public final class ClimbRules {
 			}
 		}
 
-		Refusal refusal = surfaceRefusal(level, next, face, holds);
+		Refusal refusal = surfaceRefusal(level, next, face, holds, GearManager.hasCrampons(player));
 		Vec3 to = ClimbGeometry.hangingPosition(next, face);
 
 		if (refusal == null) {

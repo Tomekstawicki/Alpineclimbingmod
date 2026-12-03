@@ -13,10 +13,17 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.client.render.CramponsRendering;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
+import io.github.tomekstawicki.alpineclimbing.network.TakeOffCramponsPayload;
 
 public class AlpineClimbingClient implements ClientModInitializer {
 	private static KeyMapping releaseKey;
+	private static KeyMapping takeOffKey;
+
+	public static KeyMapping takeOffKey() {
+		return takeOffKey;
+	}
 
 	public static KeyMapping releaseKey() {
 		return releaseKey;
@@ -24,9 +31,12 @@ public class AlpineClimbingClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		KeyMapping.Category category = KeyMapping.Category.register(AlpineClimbing.id("climbing"));
 		releaseKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.alpineclimbing.release", InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
-				KeyMapping.Category.register(AlpineClimbing.id("climbing"))));
+				"key.alpineclimbing.release", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, category));
+		takeOffKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.alpineclimbing.take_off_crampons", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, category));
+		CramponsRendering.register();
 
 		ClientPlayNetworking.registerGlobalReceiver(ClimbSyncPayload.TYPE,
 				(payload, context) -> ClientClimb.receive(context.client(), payload));
@@ -40,6 +50,12 @@ public class AlpineClimbingClient implements ClientModInitializer {
 	private static void endTick(Minecraft client) {
 		while (releaseKey.consumeClick()) {
 			ClientClimb.release();
+		}
+
+		while (takeOffKey.consumeClick()) {
+			if (client.player != null) {
+				ClientPlayNetworking.send(new TakeOffCramponsPayload());
+			}
 		}
 
 		ClimbingHud.update(client);

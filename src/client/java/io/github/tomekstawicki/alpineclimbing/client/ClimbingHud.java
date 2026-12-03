@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -17,9 +18,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbDirection;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbRules;
+import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingSurfaces;
 import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
+import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
@@ -87,8 +91,10 @@ public class ClimbingHud implements HudElement {
 		} else if (move.type() != ClimbRules.MoveType.STEP) {
 			result.add(new Line(Component.literal(symbol), x, y, WHITE));
 		} else if (move.hold() == HoldQuality.HARD && !player.isCreative()
-				&& StaminaManager.get(player) < StaminaRules.TIRED) {
-			// Tired and facing a hard hold: this move may end in a fall, so say so before it is made.
+				&& (StaminaManager.get(player) < StaminaRules.TIRED
+						|| ClimbingManager.worstGear(player, ClimbingSurfaces
+								.classify(client.level, move.anchor(), ClientClimb.face()).isIce()) < GearCondition.WORN)) {
+			// Tired or badly equipped and facing a hard hold: this move may end in a fall, so say so before it is made.
 			result.add(new Line(Component.literal(symbol + "!!"), x, y, ORANGE));
 			result.add(new Line(Component.translatable("hud.alpineclimbing.slip_risk"), 0, 51, ORANGE));
 		} else if (move.hold() == HoldQuality.HARD) {
@@ -128,8 +134,12 @@ public class ClimbingHud implements HudElement {
 		switch (type) {
 			case NONE -> { }
 			case SMOOTH -> result.add(hint("smooth", RED));
-			case ICE -> result.add(hint("ice", YELLOW));
-			case ROCK, HARD_ROCK -> {
+			case ICE, HARD_ICE, ROCK, HARD_ROCK -> {
+				if (type.isIce() && !GearManager.hasCrampons(player)) {
+					result.add(hint("ice", YELLOW));
+					return;
+				}
+
 				HoldQuality hold = ClimbingSurfaces.NATURAL_HOLDS.holdAt(target, side, type);
 				result.add(switch (hold) {
 					case EASY -> hint("hold_easy", GREEN);
@@ -142,6 +152,24 @@ public class ClimbingHud implements HudElement {
 
 	private static Line hint(String key, int color) {
 		return new Line(Component.translatable("hud.alpineclimbing." + key), 0, 14, color);
+	}
+
+	/** Worn crampons with their durability bar, above the stamina bar. */
+	private static void wornGear(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+
+		if (player == null || player.isSpectator()) {
+			return;
+		}
+
+		ItemStack crampons = GearManager.crampons(player);
+
+		if (!crampons.isEmpty()) {
+			int left = graphics.guiWidth() / 2 + 98;
+			int top = graphics.guiHeight() - 39;
+			graphics.item(crampons, left, top);
+			graphics.itemDecorations(client.font, crampons, left, top);
+		}
 	}
 
 	/** To the right of the hotbar, shown while climbing and until stamina is full again. */
@@ -176,6 +204,7 @@ public class ClimbingHud implements HudElement {
 		int centreX = graphics.guiWidth() / 2;
 		int centreY = graphics.guiHeight() / 2;
 		staminaBar(client, graphics);
+		wornGear(client, graphics);
 
 		for (Line line : lines) {
 			graphics.centeredText(client.font, line.text(), centreX + line.x(), centreY + line.y(), line.color());

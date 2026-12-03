@@ -10,6 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.network.ModNetworking;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
@@ -25,6 +26,7 @@ public class AlpineClimbing implements ModInitializer {
 		ModNetworking.register();
 		ClimbingManager.register();
 		StaminaManager.register();
+		GearManager.register();
 		LOGGER.info("Alpine Climbing initialized");
 	}
 
