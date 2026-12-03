@@ -8,7 +8,9 @@ import net.minecraft.resources.Identifier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 
+import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.network.ModNetworking;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 
 public class AlpineClimbing implements ModInitializer {
@@ -19,6 +21,8 @@ public class AlpineClimbing implements ModInitializer {
 	public void onInitialize() {
 		ModConfig config = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json"));
 		ModItems.register(config);
+		ModNetworking.register();
+		ClimbingManager.register();
 		LOGGER.info("Alpine Climbing initialized");
 	}
 

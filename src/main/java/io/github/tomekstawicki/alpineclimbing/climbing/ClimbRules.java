@@ -1,0 +1,208 @@
+package io.github.tomekstawicki.alpineclimbing.climbing;
+
+import java.util.List;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+
+/**
+ * The rules of climbing, without any state. The server uses them to decide; the client uses the same
+ * code only to draw hints.
+ */
+public final class ClimbRules {
+	/** How far the player may be from the hanging position when grabbing a wall. */
+	private static final double MAX_START_HORIZONTAL = 1.6;
+	private static final double MAX_START_VERTICAL = 1.25;
+
+	public enum MoveType {
+		/** One block to the next hold. */
+		STEP,
+		/** Pull up onto the ledge on top of the wall; climbing ends. */
+		TOP_OUT,
+		/** Step down onto the ground; climbing ends. */
+		DISMOUNT,
+		BLOCKED
+	}
+
+	/**
+	 * @param refusal why the move is impossible, or null
+	 * @param anchor  anchor after the move
+	 * @param path    positions of the feet, starting with the current one
+	 * @param hold    quality of the target hold
+	 */
+	public record Move(MoveType type, Refusal refusal, BlockPos anchor, List<Vec3> path, HoldQuality hold) {
+		static Move blocked(Refusal refusal) {
+			return new Move(MoveType.BLOCKED, refusal, null, List.of(), HoldQuality.NONE);
+		}
+	}
+
+	private ClimbRules() {
+	}
+
+	public static boolean hasTwoAxes(Player player) {
+		return player.getItemInHand(InteractionHand.MAIN_HAND).is(holder -> holder.value() == ModItems.iceAxe())
+				&& player.getItemInHand(InteractionHand.OFF_HAND).is(holder -> holder.value() == ModItems.iceAxe());
+	}
+
+	public static boolean canBeClimbing(Player player) {
+		return player.isAlive() && !player.isSpectator() && !player.getAbilities().flying
+				&& !player.isPassenger() && !player.isInWater() && !player.isFallFlying() && !player.isSleeping();
+	}
+
+	/** Returns why the wall face cannot be held, or null when it can. */
+	public static Refusal surfaceRefusal(Level level, BlockPos pos, Direction face, HoldProvider holds) {
+		SurfaceType type = ClimbingSurfaces.classify(level, pos, face);
+
+		return switch (type) {
+			case NONE -> Refusal.NOT_CLIMBABLE;
+			case SMOOTH -> Refusal.SMOOTH;
+			// Crampons can be worn from the equipment stage on; until then ice stays closed.
+			case ICE -> Refusal.NEEDS_CRAMPONS;
+			case ROCK, HARD_ROCK -> holds.holdAt(pos, face, type) == HoldQuality.NONE ? Refusal.NO_HOLD : null;
+		};
+	}
+
+	/** Checks grabbing a wall. On success the returned move leads from the player to the hold. */
+	public static Move planStart(Level level, Player player, BlockPos anchor, Direction face, HoldProvider holds) {
+		if (!canBeClimbing(player)) {
+			return Move.blocked(Refusal.BAD_STATE);
+		}
+
+		if (!hasTwoAxes(player)) {
+			return Move.blocked(Refusal.NEEDS_TWO_AXES);
+		}
+
+		if (face.getAxis() == Direction.Axis.Y) {
+			return Move.blocked(Refusal.NOT_CLIMBABLE);
+		}
+
+		Refusal refusal = surfaceRefusal(level, anchor, face, holds);
+
+		if (refusal != null) {
+			return Move.blocked(refusal);
+		}
+
+		Vec3 from = player.position();
+		Vec3 to = ClimbGeometry.hangingPosition(anchor, face);
+		double horizontal = Math.hypot(to.x - from.x, to.z - from.z);
+
+		if (horizontal > MAX_START_HORIZONTAL || Math.abs(to.y - from.y) > MAX_START_VERTICAL) {
+			return Move.blocked(Refusal.TOO_FAR);
+		}
+
+		// Go up or down first, then towards the wall, so that corners are not cut.
+		Vec3 corner = new Vec3(from.x, to.y, from.z);
+
+		if (!isPathFree(level, player, List.of(from, corner, to))) {
+			return Move.blocked(Refusal.NO_SPACE);
+		}
+
+		SurfaceType type = ClimbingSurfaces.classify(level, anchor, face);
+		return new Move(MoveType.STEP, null, anchor, List.of(from, corner, to), holds.holdAt(anchor, face, type));
+	}
+
+	public static Move planMove(Level level, Player player, BlockPos anchor, Direction face,
+			ClimbDirection direction, HoldProvider holds) {
+		Vec3 from = ClimbGeometry.hangingPosition(anchor, face);
+		Direction right = face.getOpposite().getClockWise();
+
+		BlockPos next = switch (direction) {
+			case UP -> anchor.above();
+			case DOWN -> anchor.below();
+			case RIGHT -> anchor.relative(right);
+			case LEFT -> anchor.relative(right.getOpposite());
+			case NONE -> anchor;
+		};
+
+		if (direction == ClimbDirection.NONE) {
+			return Move.blocked(null);
+		}
+
+		if (direction == ClimbDirection.DOWN) {
+			Vec3 ground = groundWithin(level, player, from, 1.0);
+
+			if (ground != null) {
+				return new Move(MoveType.DISMOUNT, null, anchor, List.of(from, ground), HoldQuality.EASY);
+			}
+		}
+
+		Refusal refusal = surfaceRefusal(level, next, face, holds);
+		Vec3 to = ClimbGeometry.hangingPosition(next, face);
+
+		if (refusal == null) {
+			if (!isPathFree(level, player, List.of(from, to))) {
+				return Move.blocked(Refusal.NO_SPACE);
+			}
+
+			SurfaceType type = ClimbingSurfaces.classify(level, next, face);
+			return new Move(MoveType.STEP, null, next, List.of(from, to), holds.holdAt(next, face, type));
+		}
+
+		if (direction == ClimbDirection.UP && !level.getBlockState(next).isFaceSturdy(level, next, face)) {
+			Move topOut = planTopOut(level, player, anchor, face, from);
+
+			if (topOut != null) {
+				return topOut;
+			}
+
+			return Move.blocked(Refusal.NO_SPACE);
+		}
+
+		return Move.blocked(refusal);
+	}
+
+	/** Climbing over the edge onto the top of the anchor block, or null when there is no room. */
+	private static Move planTopOut(Level level, Player player, BlockPos anchor, Direction face, Vec3 from) {
+		if (!level.getBlockState(anchor).isFaceSturdy(level, anchor, Direction.UP)) {
+			return null;
+		}
+
+		double centreX = anchor.getX() + 0.5;
+		double centreZ = anchor.getZ() + 0.5;
+
+		// The ledge may be covered by snow layers or a slab, so look up to one block higher for room.
+		for (int sixteenth = 0; sixteenth <= 16; sixteenth++) {
+			double y = anchor.getY() + 1 + sixteenth / 16.0;
+			Vec3 edge = new Vec3(from.x, y, from.z);
+			Vec3 ledge = new Vec3(centreX, y, centreZ);
+			List<Vec3> path = List.of(from, edge, ledge);
+
+			if (isPathFree(level, player, path)) {
+				return new Move(MoveType.TOP_OUT, null, anchor, path, HoldQuality.EASY);
+			}
+		}
+
+		return null;
+	}
+
+	/** Position standing on the ground at most {@code depth} below the feet, or null. */
+	private static Vec3 groundWithin(Level level, Player player, Vec3 feet, double depth) {
+		for (int sixteenth = 1; sixteenth <= (int) (depth * 16); sixteenth++) {
+			if (!level.noCollision(player, ClimbGeometry.box(feet.add(0, -sixteenth / 16.0, 0)))) {
+				return feet.add(0, -(sixteenth - 1) / 16.0, 0);
+			}
+		}
+
+		return null;
+	}
+
+	/** True when the hitbox can follow the path without touching anything. Segments are axis-aligned or short. */
+	public static boolean isPathFree(Level level, Player player, List<Vec3> path) {
+		for (int i = 1; i < path.size(); i++) {
+			AABB swept = ClimbGeometry.box(path.get(i - 1)).minmax(ClimbGeometry.box(path.get(i)));
+
+			if (!level.noCollision(player, swept.deflate(1.0e-5))) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+}

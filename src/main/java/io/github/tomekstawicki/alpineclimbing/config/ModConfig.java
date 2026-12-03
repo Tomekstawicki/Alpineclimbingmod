@@ -24,6 +24,12 @@ public class ModConfig {
 
 	public int iceAxeDurability = 350;
 	public int cramponsDurability = 300;
+	/** Ticks (20 per second) for one block on an easy hold. Used by the server. */
+	public int easyMoveTicks = 28;
+	/** Ticks for one block on a hard hold. */
+	public int hardMoveTicks = 36;
+	/** Short stop between two moves. */
+	public int movePauseTicks = 4;
 
 	public static ModConfig get() {
 		return current;
@@ -45,6 +51,8 @@ public class ModConfig {
 				}
 
 				config.validate();
+				// Rewrite so that settings added by newer versions show up in the file.
+				Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
 			} else {
 				Files.createDirectories(file.getParent());
 				Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
@@ -60,5 +68,8 @@ public class ModConfig {
 	void validate() {
 		iceAxeDurability = Math.clamp(iceAxeDurability, MIN_DURABILITY, MAX_DURABILITY);
 		cramponsDurability = Math.clamp(cramponsDurability, MIN_DURABILITY, MAX_DURABILITY);
+		easyMoveTicks = Math.clamp(easyMoveTicks, 10, 200);
+		hardMoveTicks = Math.clamp(hardMoveTicks, 10, 200);
+		movePauseTicks = Math.clamp(movePauseTicks, 0, 40);
 	}
 }

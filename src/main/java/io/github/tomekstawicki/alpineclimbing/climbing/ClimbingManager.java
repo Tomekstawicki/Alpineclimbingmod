@@ -1,0 +1,326 @@
+package io.github.tomekstawicki.alpineclimbing.climbing;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
+import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+
+/**
+ * Server side of climbing. The server alone decides when a climb starts, which moves happen and how long
+ * they take. The client animates the approved path, and the server checks that it stays on it.
+ */
+public final class ClimbingManager {
+	/** Ticks of the short move that brings the player to the first hold. */
+	private static final int ATTACH_TICKS = 8;
+	/** How long a short key press is remembered while another move is still running. */
+	private static final int PRESS_MEMORY_TICKS = 20;
+	/** Client position further than this from the expected one gets corrected. */
+	private static final double CORRECTION_DISTANCE = 1.25;
+	/** Further than this means something else moved the player (for example a teleport command). */
+	private static final double ABORT_DISTANCE = 4.0;
+	private static final int JOIN_SYNC_DELAY = 5;
+
+	public static final AttachmentType<SavedClimb> SAVED_CLIMB = AttachmentRegistry.create(
+			AlpineClimbing.id("climb"), builder -> builder.persistent(SavedClimb.CODEC));
+
+	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+
+	private static final class Session {
+		final ServerLevel level;
+		final Direction face;
+		BlockPos anchor;
+		ClimbRules.Move move;
+		int moveTicks;
+		int elapsed;
+		int pause;
+		ClimbDirection held = ClimbDirection.NONE;
+		ClimbDirection pressed = ClimbDirection.NONE;
+		int pressedTicks;
+		/** Set after a refused move so that the message is not repeated every tick. */
+		boolean stalled;
+		int syncDelay;
+
+		Session(ServerLevel level, BlockPos anchor, Direction face) {
+			this.level = level;
+			this.anchor = anchor;
+			this.face = face;
+		}
+
+		Vec3 expectedPosition() {
+			if (move == null) {
+				return ClimbGeometry.hangingPosition(anchor, face);
+			}
+
+			return ClimbGeometry.along(move.path(), (double) elapsed / moveTicks);
+		}
+	}
+
+	private ClimbingManager() {
+	}
+
+	public static void register() {
+		// Right-clicking a wall with an ice axe in the main hand grabs it.
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (hand != InteractionHand.MAIN_HAND || player.isSpectator()
+					|| !player.getMainHandItem().is(holder -> holder.value() == ModItems.iceAxe())
+					|| ClimbingSurfaces.classify(level, hit.getBlockPos(), hit.getDirection()) == SurfaceType.NONE) {
+				return InteractionResult.PASS;
+			}
+
+			if (player instanceof ServerPlayer serverPlayer) {
+				tryStart(serverPlayer, hit.getBlockPos(), hit.getDirection());
+			}
+
+			return InteractionResult.SUCCESS;
+		});
+
+		ServerTickEvents.END_SERVER_TICK.register(ClimbingManager::tick);
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> restore(listener.getPlayer()));
+		// Only forget the running state: the saved climb stays with the player data.
+		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> SESSIONS.remove(listener.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SESSIONS.clear());
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof ServerPlayer player) {
+				stop(player, null);
+			}
+		});
+	}
+
+	public static boolean isClimbing(ServerPlayer player) {
+		return SESSIONS.containsKey(player.getUUID());
+	}
+
+	public static void tryStart(ServerPlayer player, BlockPos anchor, Direction face) {
+		if (isClimbing(player)) {
+			return;
+		}
+
+		ClimbRules.Move move = ClimbRules.planStart(player.level(), player, anchor, face, ClimbingSurfaces.NATURAL_HOLDS);
+
+		if (move.type() == ClimbRules.MoveType.BLOCKED) {
+			player.sendOverlayMessage(move.refusal().message());
+			return;
+		}
+
+		Session session = new Session(player.level(), anchor, face);
+		SESSIONS.put(player.getUUID(), session);
+		player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, face));
+		beginMove(player, session, move, ATTACH_TICKS);
+	}
+
+	public static void input(ServerPlayer player, ClimbDirection direction) {
+		Session session = SESSIONS.get(player.getUUID());
+
+		if (session == null || session.held == direction) {
+			return;
+		}
+
+		session.held = direction;
+		session.stalled = false;
+
+		if (direction != ClimbDirection.NONE) {
+			session.pressed = direction;
+			session.pressedTicks = PRESS_MEMORY_TICKS;
+		}
+	}
+
+	/** Ends the climb; normal physics (including vanilla fall damage) take over. */
+	public static void stop(ServerPlayer player, Refusal reason) {
+		boolean wasClimbing = SESSIONS.remove(player.getUUID()) != null;
+		player.removeAttached(SAVED_CLIMB);
+
+		if (wasClimbing) {
+			send(player, ClimbSyncPayload.stopped());
+
+			if (reason != null) {
+				player.sendOverlayMessage(reason.message());
+			}
+		}
+	}
+
+	private static void restore(ServerPlayer player) {
+		SavedClimb saved = player.getAttached(SAVED_CLIMB);
+
+		if (saved == null) {
+			return;
+		}
+
+		Vec3 position = ClimbGeometry.hangingPosition(saved.anchor(), saved.face());
+
+		if (!player.isAlive() || !ClimbingSurfaces.classify(player.level(), saved.anchor(), saved.face()).isRock()
+				|| !ClimbRules.isPathFree(player.level(), player, List.of(position, position))) {
+			player.removeAttached(SAVED_CLIMB);
+			return;
+		}
+
+		Session session = new Session(player.level(), saved.anchor(), saved.face());
+		session.syncDelay = JOIN_SYNC_DELAY;
+		SESSIONS.put(player.getUUID(), session);
+		player.connection.teleport(position.x, position.y, position.z, ClimbGeometry.wallYaw(saved.face()), player.getXRot());
+	}
+
+	private static void tick(MinecraftServer server) {
+		Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
+		Map<ServerPlayer, Refusal> ended = new HashMap<>();
+
+		while (iterator.hasNext()) {
+			Map.Entry<UUID, Session> entry = iterator.next();
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+
+			if (player == null) {
+				iterator.remove();
+				continue;
+			}
+
+			Session session = entry.getValue();
+			Refusal end = tickSession(player, session);
+
+			if (end != null) {
+				ended.put(player, end);
+			} else if (session.move != null && session.elapsed >= session.moveTicks
+					&& session.move.type() != ClimbRules.MoveType.STEP) {
+				// Reached the top or the ground: a normal end, the client finishes on its own.
+				iterator.remove();
+				player.removeAttached(SAVED_CLIMB);
+			} else if (session.move != null && session.elapsed >= session.moveTicks) {
+				session.anchor = session.move.anchor();
+				session.move = null;
+				session.pause = ModConfig.get().movePauseTicks;
+				player.setAttached(SAVED_CLIMB, new SavedClimb(session.anchor, session.face));
+			}
+		}
+
+		ended.forEach((player, reason) -> stop(player, reason));
+	}
+
+	/** Advances one session and returns a reason when the player loses the wall. */
+	private static Refusal tickSession(ServerPlayer player, Session session) {
+		if (player.level() != session.level || !ClimbRules.canBeClimbing(player)) {
+			return Refusal.LOST_GRIP;
+		}
+
+		if (!ClimbRules.hasTwoAxes(player)) {
+			return Refusal.NEEDS_TWO_AXES;
+		}
+
+		BlockPos holding = session.move == null ? session.anchor : session.move.anchor();
+
+		if (!ClimbingSurfaces.classify(session.level, holding, session.face).isRock()) {
+			return Refusal.LOST_GRIP;
+		}
+
+		player.resetFallDistance();
+
+		if (session.syncDelay > 0) {
+			if (--session.syncDelay == 0) {
+				Vec3 position = ClimbGeometry.hangingPosition(session.anchor, session.face);
+				send(player, ClimbSyncPayload.moving(session.face, List.of(position), 0, false));
+			}
+
+			return null;
+		}
+
+		if (session.move != null) {
+			session.elapsed++;
+		}
+
+		Vec3 expected = session.expectedPosition();
+		double error = player.position().distanceTo(expected);
+
+		if (error > ABORT_DISTANCE) {
+			return Refusal.LOST_GRIP;
+		}
+
+		if (error > CORRECTION_DISTANCE) {
+			player.connection.teleport(expected.x, expected.y, expected.z, player.getYRot(), player.getXRot());
+		}
+
+		if (session.pressedTicks > 0 && --session.pressedTicks == 0) {
+			session.pressed = ClimbDirection.NONE;
+		}
+
+		if (session.move == null) {
+			if (session.pause > 0) {
+				session.pause--;
+			} else {
+				startNextMove(player, session);
+			}
+		}
+
+		return null;
+	}
+
+	private static void startNextMove(ServerPlayer player, Session session) {
+		boolean fresh = session.pressed != ClimbDirection.NONE;
+		ClimbDirection direction = fresh ? session.pressed : session.held;
+
+		if (direction == ClimbDirection.NONE || (!fresh && session.stalled)) {
+			return;
+		}
+
+		session.pressed = ClimbDirection.NONE;
+		session.pressedTicks = 0;
+		ClimbRules.Move move = ClimbRules.planMove(session.level, player, session.anchor, session.face,
+				direction, ClimbingSurfaces.NATURAL_HOLDS);
+
+		if (move.type() == ClimbRules.MoveType.BLOCKED) {
+			session.stalled = true;
+			player.sendOverlayMessage(move.refusal().message());
+			return;
+		}
+
+		// A difficult hold needs a deliberate new press; just holding the key is not enough.
+		if (move.hold() == HoldQuality.HARD && !fresh) {
+			session.stalled = true;
+			player.sendOverlayMessage(Refusal.PRESS_AGAIN.message());
+			return;
+		}
+
+		session.stalled = false;
+		ModConfig config = ModConfig.get();
+		int ticks = move.hold() == HoldQuality.HARD ? config.hardMoveTicks : config.easyMoveTicks;
+
+		if (move.type() == ClimbRules.MoveType.TOP_OUT) {
+			ticks *= 2;
+		}
+
+		beginMove(player, session, move, ticks);
+	}
+
+	private static void beginMove(ServerPlayer player, Session session, ClimbRules.Move move, int ticks) {
+		session.move = move;
+		session.moveTicks = ticks;
+		session.elapsed = 0;
+		send(player, ClimbSyncPayload.moving(session.face, move.path(), ticks, move.type() != ClimbRules.MoveType.STEP));
+	}
+
+	private static void send(ServerPlayer player, ClimbSyncPayload payload) {
+		if (ServerPlayNetworking.canSend(player, ClimbSyncPayload.TYPE)) {
+			ServerPlayNetworking.send(player, payload);
+		}
+	}
+}

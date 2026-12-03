@@ -1,5 +1,24 @@
 {
 	"item.alpineclimbing.ice_axe": "Ice Axe",
 	"item.alpineclimbing.crampons": "Crampons",
-	"itemGroup.alpineclimbing": "Alpine Climbing"
+	"itemGroup.alpineclimbing": "Alpine Climbing",
+	"message.alpineclimbing.needs_two_axes": "You need two ice axes, one in each hand",
+	"message.alpineclimbing.bad_state": "You cannot climb right now",
+	"message.alpineclimbing.not_climbable": "This surface cannot be climbed",
+	"message.alpineclimbing.smooth": "Too smooth: there is nothing to hold on to",
+	"message.alpineclimbing.needs_crampons": "Ice needs crampons (they will work in the next stage)",
+	"message.alpineclimbing.no_hold": "No hold there",
+	"message.alpineclimbing.no_space": "There is no room there",
+	"message.alpineclimbing.too_far": "Too far: step closer or aim at head height",
+	"message.alpineclimbing.press_again": "Hard hold: press the direction again",
+	"message.alpineclimbing.lost_grip": "You lose your grip!",
+	"message.alpineclimbing.released": "You let go of the wall",
+	"hud.alpineclimbing.hold_easy": "Hold: easy",
+	"hud.alpineclimbing.hold_hard": "Hold: hard",
+	"hud.alpineclimbing.hold_none": "No hold",
+	"hud.alpineclimbing.smooth": "Smooth surface",
+	"hud.alpineclimbing.ice": "Ice: crampons needed",
+	"hud.alpineclimbing.release": "[%s] let go",
+	"key.alpineclimbing.release": "Let go of the wall",
+	"key.category.alpineclimbing.climbing": "Alpine Climbing"
 }

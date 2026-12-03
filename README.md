@@ -1,28 +1,40 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.1.0 – Etap 1.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.2.0 – Etap 2.**
 
 ## Co już jest
-- czekan i raki (przedmioty, receptury, tekstury, nazwy PL/EN), własna zakładka w trybie kreatywnym,
-- plik ustawień `config/alpineclimbing.json` (trwałość czekana i raków; po zmianie uruchom grę ponownie,
-  na serwerze ustaw te same wartości u serwera i graczy).
+- czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
+- wspinaczka po skale: chwyty łatwe, trudne i brak chwytu, ruch w górę, w dół i na boki,
+  wejście na szczyt ściany, zejście na ziemię, zapis przy wylogowaniu.
 
-Czekan i raki **nie pozwalają jeszcze się wspinać** – to Etap 2 i 3.
+**Jeszcze nie ma:** wspinaczki po lodzie i zakładania raków, zużywania czekanów (Etap 3),
+wytrzymałości (Etap 4), lin (Etap 5), animacji i dźwięków, przechodzenia za narożnik.
 
-## Pobranie moda
-1. Na GitHubie otwórz zakładkę **Actions** i kliknij najnowsze zielone uruchomienie **build**.
-2. Na dole, w sekcji **Artifacts**, pobierz `alpineclimbing-jar` i rozpakuj ZIP.
+## Sterowanie
+| Czynność | Klawisz |
+|---|---|
+| Chwycić ścianę | czekan w obu rękach, prawy przycisk na bloku na wysokości głowy |
+| Ruch | W / S / A / D (jeden blok na ruch) |
+| Trudny chwyt (żółty `!`) | puść klawisz i naciśnij jeszcze raz |
+| Puścić ścianę (spadasz!) | R (można zmienić w ustawieniach sterowania) |
 
-## Instalacja
-1. Zainstaluj Fabric Loader (0.20.1 lub nowszy) dla Minecraft 26.3 z https://fabricmc.net/use/
-2. Do folderu `mods` włóż Fabric API dla 26.3 oraz `alpineclimbing-0.1.0.jar`.
+Pod celownikiem: zielona strzałka – łatwy chwyt, żółta z `!` – trudny, biała – wejście na szczyt
+lub zejście na ziemię, czerwony `×` – nie da się.
 
-## Test w grze (użyj nowego, testowego świata)
-1. Utwórz świat w trybie kreatywnym i otwórz ekwipunek.
-2. Znajdź zakładkę **Alpine Climbing** (może być na drugiej stronie zakładek).
-3. Sprawdź, czy czekan i raki mają ikony i nazwy.
-4. W trybie przetrwania sprawdź receptury:
-   - czekan: górny rząd 3 sztabki żelaza, pod środkową patyk, pod patykiem skóra,
-   - raki: góra skóra, pusto, skóra; środek 3 sztabki żelaza; dół bryłka żelaza, pusto, bryłka.
+## Które bloki
+Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, także o bloki z innych modów):
+- `climbable_rock` – m.in. kamień, granit, dioryt, andezyt, tuf, bruk, rudy węgla, żelaza, miedzi i szmaragdu,
+- `climbable_hard_rock` – m.in. łupek głębinowy, kalcyt, bazalt, czarnit, piaskowiec, terakota,
+- `smooth` – wygładzone i polerowane bloki: nie da się po nich wspinać,
+- `climbable_ice` – lód (zamknięty do czasu raków).
 
-Jeśli gra się wysypie, wyślij plik `logs/latest.log` albo raport z folderu `crash-reports`.
+## Ustawienia (`config/alpineclimbing.json`)
+`iceAxeDurability`, `cramponsDurability`, `easyMoveTicks` (28), `hardMoveTicks` (36), `movePauseTicks` (4).
+20 ticków to 1 sekunda. Na serwerze trwałość ustaw tak samo u serwera i graczy.
+
+## Pobranie i instalacja
+Na GitHubie: **Actions** → najnowsze zielone **build** → **Artifacts** → `alpineclimbing-jar`.
+Rozpakuj i włóż `.jar` do folderu `mods` razem z Fabric API dla 26.3 (usuń starszą wersję moda).
+Wymaga Fabric Loader 0.20.1 lub nowszego.
+
+Jeśli gra się wysypie, wyślij `logs/latest.log` albo raport z `crash-reports`.

@@ -13,13 +13,13 @@ loom {
 	}
 }
 
-// Server game tests live in src/gametest and are not shipped in the mod jar.
+// Server and client game tests live in src/gametest and are not shipped in the mod jar.
 fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "alpineclimbing-test"
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }
 

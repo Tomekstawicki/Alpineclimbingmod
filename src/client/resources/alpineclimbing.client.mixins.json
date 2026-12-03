@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "io.github.tomekstawicki.alpineclimbing.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["LivingEntityTravelMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

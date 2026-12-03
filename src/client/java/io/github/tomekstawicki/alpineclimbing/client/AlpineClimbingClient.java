@@ -1,0 +1,47 @@
+package io.github.tomekstawicki.alpineclimbing.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+
+import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
+
+public class AlpineClimbingClient implements ClientModInitializer {
+	private static KeyMapping releaseKey;
+
+	public static KeyMapping releaseKey() {
+		return releaseKey;
+	}
+
+	@Override
+	public void onInitializeClient() {
+		releaseKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.alpineclimbing.release", InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
+				KeyMapping.Category.register(AlpineClimbing.id("climbing"))));
+
+		ClientPlayNetworking.registerGlobalReceiver(ClimbSyncPayload.TYPE,
+				(payload, context) -> ClientClimb.receive(context.client(), payload));
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> ClientClimb.reset());
+		// Before vanilla reads the keys, so that item-moving keys can be swallowed while climbing.
+		ClientTickEvents.START_CLIENT_TICK.register(ClientClimb::startTick);
+		ClientTickEvents.END_CLIENT_TICK.register(AlpineClimbingClient::endTick);
+		HudElementRegistry.addLast(AlpineClimbing.id("climbing"), new ClimbingHud());
+	}
+
+	private static void endTick(Minecraft client) {
+		while (releaseKey.consumeClick()) {
+			ClientClimb.release();
+		}
+
+		ClimbingHud.update(client);
+	}
+}

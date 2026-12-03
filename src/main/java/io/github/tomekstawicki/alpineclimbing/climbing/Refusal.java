@@ -1,0 +1,24 @@
+package io.github.tomekstawicki.alpineclimbing.climbing;
+
+import java.util.Locale;
+
+import net.minecraft.network.chat.Component;
+
+/** Why the player cannot start or continue climbing. Every refusal is shown to the player. */
+public enum Refusal {
+	NEEDS_TWO_AXES,
+	BAD_STATE,
+	NOT_CLIMBABLE,
+	SMOOTH,
+	NEEDS_CRAMPONS,
+	NO_HOLD,
+	NO_SPACE,
+	TOO_FAR,
+	PRESS_AGAIN,
+	LOST_GRIP,
+	RELEASED;
+
+	public Component message() {
+		return Component.translatable("message.alpineclimbing." + name().toLowerCase(Locale.ROOT));
+	}
+}

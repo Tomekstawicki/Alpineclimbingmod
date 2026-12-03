@@ -1,0 +1,15 @@
+{
+	"values": [
+		"minecraft:stone",
+		"minecraft:granite",
+		"minecraft:diorite",
+		"minecraft:andesite",
+		"minecraft:tuff",
+		"minecraft:cobblestone",
+		"minecraft:mossy_cobblestone",
+		"#minecraft:coal_ores",
+		"#minecraft:iron_ores",
+		"#minecraft:copper_ores",
+		"#minecraft:emerald_ores"
+	]
+}

@@ -1,5 +1,24 @@
 {
 	"item.alpineclimbing.ice_axe": "Czekan",
 	"item.alpineclimbing.crampons": "Raki",
-	"itemGroup.alpineclimbing": "Alpine Climbing"
+	"itemGroup.alpineclimbing": "Alpine Climbing",
+	"message.alpineclimbing.needs_two_axes": "Potrzebujesz dwóch czekanów – po jednym w każdej ręce",
+	"message.alpineclimbing.bad_state": "Teraz nie możesz się wspinać",
+	"message.alpineclimbing.not_climbable": "Po tej powierzchni nie da się wspinać",
+	"message.alpineclimbing.smooth": "Zbyt gładka powierzchnia – nie ma się czego chwycić",
+	"message.alpineclimbing.needs_crampons": "Lód wymaga raków (będą działać w następnym etapie)",
+	"message.alpineclimbing.no_hold": "Brak chwytu w tym miejscu",
+	"message.alpineclimbing.no_space": "Nie ma tam miejsca",
+	"message.alpineclimbing.too_far": "Za daleko – podejdź lub celuj na wysokości głowy",
+	"message.alpineclimbing.press_again": "Trudny chwyt – naciśnij kierunek jeszcze raz",
+	"message.alpineclimbing.lost_grip": "Tracisz chwyt!",
+	"message.alpineclimbing.released": "Puszczasz ścianę",
+	"hud.alpineclimbing.hold_easy": "Chwyt: łatwy",
+	"hud.alpineclimbing.hold_hard": "Chwyt: trudny",
+	"hud.alpineclimbing.hold_none": "Brak chwytu",
+	"hud.alpineclimbing.smooth": "Gładka powierzchnia",
+	"hud.alpineclimbing.ice": "Lód – potrzebne raki",
+	"hud.alpineclimbing.release": "[%s] puść ścianę",
+	"key.alpineclimbing.release": "Puść ścianę",
+	"key.category.alpineclimbing.climbing": "Alpine Climbing"
 }

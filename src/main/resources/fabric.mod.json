@@ -4,7 +4,9 @@
 	"version": "${version}",
 	"name": "Alpine Climbing",
 	"description": "Vanilla+ mountaineering: climbing gear, stamina, ropes and altitude. Early development version.",
-	"authors": ["Tomekstawicki"],
+	"authors": [
+		"Tomekstawicki"
+	],
 	"contact": {
 		"sources": "https://github.com/Tomekstawicki/Alpineclimbingmod"
 	},
@@ -12,12 +14,23 @@
 	"icon": "assets/alpineclimbing/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["io.github.tomekstawicki.alpineclimbing.AlpineClimbing"]
+		"main": [
+			"io.github.tomekstawicki.alpineclimbing.AlpineClimbing"
+		],
+		"client": [
+			"io.github.tomekstawicki.alpineclimbing.client.AlpineClimbingClient"
+		]
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*"
-	}
+	},
+	"mixins": [
+		{
+			"config": "alpineclimbing.client.mixins.json",
+			"environment": "client"
+		}
+	]
 }

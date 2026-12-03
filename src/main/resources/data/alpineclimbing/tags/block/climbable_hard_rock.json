@@ -1,0 +1,13 @@
+{
+	"values": [
+		"minecraft:deepslate",
+		"minecraft:cobbled_deepslate",
+		"minecraft:calcite",
+		"minecraft:basalt",
+		"minecraft:blackstone",
+		"minecraft:dripstone_block",
+		"minecraft:sandstone",
+		"minecraft:red_sandstone",
+		"#minecraft:terracotta"
+	]
+}
