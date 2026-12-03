@@ -12,6 +12,7 @@ import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.network.ModNetworking;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
 public class AlpineClimbing implements ModInitializer {
 	public static final String MOD_ID = "alpineclimbing";
@@ -23,6 +24,7 @@ public class AlpineClimbing implements ModInitializer {
 		ModItems.register(config);
 		ModNetworking.register();
 		ClimbingManager.register();
+		StaminaManager.register();
 		LOGGER.info("Alpine Climbing initialized");
 	}
 

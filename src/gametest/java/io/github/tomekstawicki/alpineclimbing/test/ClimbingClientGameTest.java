@@ -18,6 +18,7 @@ import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingSurfaces;
 import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
 /** Plays the whole climb in a real client and integrated server, using only keys. */
 @SuppressWarnings("UnstableApiUsage")
@@ -34,8 +35,7 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			save = world.getWorldSave();
 			world.getConnection().waitForChunksRender();
 			base = world.getServer().computeOnServer(ClimbingClientGameTest::findEasyColumn);
-			world.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(
-					base.getX() - 1, base.getY(), base.getZ(), base.getX() + 1, base.getY() + HEIGHT - 1, base.getZ()));
+			buildWall(world, base);
 			world.getServer().runCommand("gamemode survival @a");
 			world.getServer().runCommand("item replace entity @a weapon.mainhand with alpineclimbing:ice_axe");
 			world.getServer().runCommand("item replace entity @a weapon.offhand with alpineclimbing:ice_axe");
@@ -53,7 +53,10 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			// Hang still for longer than the 80 ticks after which floating players get kicked.
 			context.waitTicks(60);
 			restingY = playerY(context);
+			float afterClimb = clientStamina(context);
+			check(afterClimb < 98, "climbing was free: " + afterClimb);
 			context.waitTicks(120);
+			check(clientStamina(context) < afterClimb - 1, "no stamina lost while hanging, or it recovered on the wall");
 			check(Math.abs(playerY(context) - restingY) < 0.01, "slid while holding still");
 			checkClimbing(context, world, true, "lost the wall while resting");
 		}
@@ -91,12 +94,75 @@ public class ClimbingClientGameTest implements FabricClientGameTest {
 			context.getInput().releaseKey(options -> options.keyDown);
 			checkClimbing(context, world, false, "still climbing on the ground");
 
+			// Rest on the ground gives stamina back.
+			setStamina(world, 40);
+			context.waitTicks(80);
+			check(clientStamina(context) > 50, "no recovery on the ground: " + clientStamina(context));
+
+			// Running out of stamina on the wall means a fall.
+			setStamina(world, 100);
+			grabWall(context, world, base);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> client.player.getY() >= base.getY() + 1.99, 200);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(40);
+			setStamina(world, 1);
+			context.waitTicks(80);
+			checkClimbing(context, world, false, "still hanging with no stamina");
+			check(Math.abs(playerY(context) - base.getY()) < 0.05, "did not fall when exhausted: " + playerY(context));
+
+			// A tired climber slips on a hard hold (the dice are fixed so that the test is repeatable).
+			BlockPos hard = world.getServer().computeOnServer(server -> findHardSecondHold(base));
+			buildWall(world, hard);
+			setStamina(world, 100);
+			grabWall(context, world, hard);
+			setStamina(world, 20);
+			world.getServer().runOnServer(server -> ClimbingManager.slipRoll = () -> 0.0);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> !ClientClimb.isActive(), 100);
+			context.getInput().releaseKey(options -> options.keyUp);
+			world.getServer().runOnServer(server -> ClimbingManager.slipRoll = null);
+			context.waitTicks(40);
+			checkClimbing(context, world, false, "did not slip");
+			float left = clientStamina(context);
+			check(left > 10, "ran out instead of slipping: " + left);
+
 			// Losing an axe ends the climb.
+			setStamina(world, 100);
 			grabWall(context, world, base);
 			world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
 			context.waitTicks(20);
 			checkClimbing(context, world, false, "climbing with one axe");
 		}
+	}
+
+	private static void buildWall(TestSingleplayerContext world, BlockPos base) {
+		world.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(
+				base.getX() - 1, base.getY(), base.getZ(), base.getX() + 1, base.getY() + HEIGHT - 1, base.getZ()));
+	}
+
+	/** A column with an easy hold at head height and a hard one right above it, away from the first wall. */
+	private static BlockPos findHardSecondHold(BlockPos first) {
+		for (int offset = 5; offset < 200; offset++) {
+			BlockPos base = first.east(offset);
+
+			if (ClimbingSurfaces.NATURAL_HOLDS.holdAt(base.above(1), Direction.SOUTH, SurfaceType.ROCK) == HoldQuality.EASY
+					&& ClimbingSurfaces.NATURAL_HOLDS.holdAt(base.above(2), Direction.SOUTH, SurfaceType.ROCK)
+							== HoldQuality.HARD) {
+				return base;
+			}
+		}
+
+		throw new AssertionError("no hard hold found");
+	}
+
+	private static void setStamina(TestSingleplayerContext world, float value) {
+		world.getServer().runOnServer(
+				server -> StaminaManager.set(server.getPlayerList().getPlayers().getFirst(), value));
+	}
+
+	private static float clientStamina(ClientGameTestContext context) {
+		return context.computeOnClient((Minecraft client) -> StaminaManager.get(client.player));
 	}
 
 	private static void grabWall(ClientGameTestContext context, TestSingleplayerContext world, BlockPos base) {

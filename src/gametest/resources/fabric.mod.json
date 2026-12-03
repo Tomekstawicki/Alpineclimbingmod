@@ -7,7 +7,8 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"io.github.tomekstawicki.alpineclimbing.test.EquipmentGameTest",
-			"io.github.tomekstawicki.alpineclimbing.test.ClimbRulesGameTest"
+			"io.github.tomekstawicki.alpineclimbing.test.ClimbRulesGameTest",
+			"io.github.tomekstawicki.alpineclimbing.test.StaminaGameTest"
 		],
 		"fabric-client-gametest": [
 			"io.github.tomekstawicki.alpineclimbing.test.ClimbingClientGameTest"

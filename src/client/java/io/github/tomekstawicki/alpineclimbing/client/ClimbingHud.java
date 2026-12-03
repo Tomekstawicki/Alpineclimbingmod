@@ -20,6 +20,8 @@ import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingSurfaces;
 import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
 
 /**
  * Small hints under the crosshair: the quality of the hold being looked at, and on the wall which
@@ -30,6 +32,8 @@ public class ClimbingHud implements HudElement {
 	private static final int YELLOW = 0xFFFFD83D;
 	private static final int RED = 0xFFFF6B5E;
 	private static final int WHITE = 0xFFFFFFFF;
+	private static final int ORANGE = 0xFFFF9A2E;
+	private static final int BAR_WIDTH = 70;
 
 	private record Line(Component text, int x, int y, int color) {
 	}
@@ -81,6 +85,11 @@ public class ClimbingHud implements HudElement {
 			result.add(new Line(Component.literal("×"), x, y, RED));
 		} else if (move.type() != ClimbRules.MoveType.STEP) {
 			result.add(new Line(Component.literal(symbol), x, y, WHITE));
+		} else if (move.hold() == HoldQuality.HARD && !player.isCreative()
+				&& StaminaManager.get(player) < StaminaRules.TIRED) {
+			// Tired and facing a hard hold: this move may end in a fall, so say so before it is made.
+			result.add(new Line(Component.literal(symbol + "!!"), x, y, ORANGE));
+			result.add(new Line(Component.translatable("hud.alpineclimbing.slip_risk"), 0, 51, ORANGE));
 		} else if (move.hold() == HoldQuality.HARD) {
 			result.add(new Line(Component.literal(symbol + "!"), x, y, YELLOW));
 		} else {
@@ -117,11 +126,38 @@ public class ClimbingHud implements HudElement {
 		return new Line(Component.translatable("hud.alpineclimbing." + key), 0, 14, color);
 	}
 
+	/** To the right of the hotbar, shown while climbing and until stamina is full again. */
+	private static void staminaBar(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+
+		if (player == null || player.isCreative() || player.isSpectator()) {
+			return;
+		}
+
+		float stamina = StaminaManager.get(player);
+
+		if (!ClientClimb.isActive() && stamina >= StaminaRules.MAX) {
+			return;
+		}
+
+		int left = graphics.guiWidth() / 2 + 98;
+		int top = graphics.guiHeight() - 9;
+		int color = stamina < StaminaRules.CRITICAL ? RED : stamina < StaminaRules.TIRED ? ORANGE : GREEN;
+
+		// Blink the frame when nearly spent.
+		boolean blink = stamina < StaminaRules.CRITICAL && (player.tickCount / 5) % 2 == 0;
+		graphics.fill(left - 1, top - 1, left + BAR_WIDTH + 1, top + 6, blink ? WHITE : 0xFF000000);
+		graphics.fill(left, top, left + BAR_WIDTH, top + 5, 0xFF3A3A3A);
+		graphics.fill(left, top, left + Math.round(BAR_WIDTH * stamina / StaminaRules.MAX), top + 5, color);
+		graphics.text(client.font, Component.translatable("hud.alpineclimbing.stamina"), left, top - 11, WHITE, true);
+	}
+
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 		int centreX = graphics.guiWidth() / 2;
 		int centreY = graphics.guiHeight() / 2;
+		staminaBar(client, graphics);
 
 		for (Line line : lines) {
 			graphics.centeredText(client.font, line.text(), centreX + line.x(), centreY + line.y(), line.color());

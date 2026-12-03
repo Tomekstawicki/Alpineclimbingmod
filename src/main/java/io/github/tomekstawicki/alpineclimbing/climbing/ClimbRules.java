@@ -11,6 +11,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
 
 /**
  * The rules of climbing, without any state. The server uses them to decide; the client uses the same
@@ -90,6 +92,10 @@ public final class ClimbRules {
 
 		if (face.getAxis() == Direction.Axis.Y) {
 			return Move.blocked(Refusal.NOT_CLIMBABLE);
+		}
+
+		if (!player.isCreative() && StaminaManager.get(player) < StaminaRules.MIN_TO_GRAB) {
+			return Move.blocked(Refusal.TOO_TIRED);
 		}
 
 		Refusal refusal = surfaceRefusal(level, anchor, face, holds);

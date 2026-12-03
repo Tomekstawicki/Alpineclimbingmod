@@ -5,9 +5,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.DoubleSupplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +30,8 @@ import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
 
 /**
  * Server side of climbing. The server alone decides when a climb starts, which moves happen and how long
@@ -43,11 +47,18 @@ public final class ClimbingManager {
 	/** Further than this means something else moved the player (for example a teleport command). */
 	private static final double ABORT_DISTANCE = 4.0;
 	private static final int JOIN_SYNC_DELAY = 5;
+	/** After falling off, the wall cannot be caught again for this long. */
+	private static final int REGRAB_DELAY_TICKS = 40;
+
+	/** Random numbers from 0 to 1 that decide slipping; null means the player's own random. For tests. */
+	public static DoubleSupplier slipRoll;
 
 	public static final AttachmentType<SavedClimb> SAVED_CLIMB = AttachmentRegistry.create(
 			AlpineClimbing.id("climb"), builder -> builder.persistent(SavedClimb.CODEC));
 
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+	/** Server tick until which a player who fell cannot grab again. */
+	private static final Map<UUID, Integer> FELL_UNTIL = new HashMap<>();
 
 	private static final class Session {
 		final ServerLevel level;
@@ -63,6 +74,10 @@ public final class ClimbingManager {
 		/** Set after a refused move so that the message is not repeated every tick. */
 		boolean stalled;
 		int syncDelay;
+		/** Stamina still to be paid for the current move, per tick. */
+		float costPerTick;
+		/** Tick of the current move at which the hand slips, or 0. */
+		int slipAt;
 
 		Session(ServerLevel level, BlockPos anchor, Direction face) {
 			this.level = level;
@@ -102,7 +117,10 @@ public final class ClimbingManager {
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> restore(listener.getPlayer()));
 		// Only forget the running state: the saved climb stays with the player data.
 		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> SESSIONS.remove(listener.getPlayer().getUUID()));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SESSIONS.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SESSIONS.clear();
+			FELL_UNTIL.clear();
+		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof ServerPlayer player) {
 				stop(player, null);
@@ -119,6 +137,10 @@ public final class ClimbingManager {
 			return;
 		}
 
+		if (FELL_UNTIL.getOrDefault(player.getUUID(), 0) > player.level().getServer().getTickCount()) {
+			return;
+		}
+
 		ClimbRules.Move move = ClimbRules.planStart(player.level(), player, anchor, face, ClimbingSurfaces.NATURAL_HOLDS);
 
 		if (move.type() == ClimbRules.MoveType.BLOCKED) {
@@ -129,7 +151,7 @@ public final class ClimbingManager {
 		Session session = new Session(player.level(), anchor, face);
 		SESSIONS.put(player.getUUID(), session);
 		player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, face));
-		beginMove(player, session, move, ATTACH_TICKS);
+		beginMove(player, session, move, ATTACH_TICKS, 0.0f);
 	}
 
 	public static void input(ServerPlayer player, ClimbDirection direction) {
@@ -214,7 +236,13 @@ public final class ClimbingManager {
 			}
 		}
 
-		ended.forEach((player, reason) -> stop(player, reason));
+		ended.forEach((player, reason) -> {
+			if (reason == Refusal.SLIPPED || reason == Refusal.EXHAUSTED) {
+				FELL_UNTIL.put(player.getUUID(), server.getTickCount() + REGRAB_DELAY_TICKS);
+			}
+
+			stop(player, reason);
+		});
 	}
 
 	/** Advances one session and returns a reason when the player loses the wall. */
@@ -248,6 +276,14 @@ public final class ClimbingManager {
 			session.elapsed++;
 		}
 
+		if (!player.isCreative()) {
+			Refusal fall = spendStamina(player, session);
+
+			if (fall != null) {
+				return fall;
+			}
+		}
+
 		Vec3 expected = session.expectedPosition();
 		double error = player.position().distanceTo(expected);
 
@@ -269,6 +305,35 @@ public final class ClimbingManager {
 			} else {
 				startNextMove(player, session);
 			}
+		}
+
+		return null;
+	}
+
+	/** Pays for hanging and for the current move; returns why the player falls off, or null. */
+	private static Refusal spendStamina(ServerPlayer player, Session session) {
+		float before = StaminaManager.get(player);
+		float cost = (float) (ModConfig.get().staminaHangDrainPerSecond / 20.0);
+
+		if (session.move != null && session.elapsed <= session.moveTicks) {
+			cost += session.costPerTick;
+		}
+
+		float after = before - cost;
+		StaminaManager.set(player, after);
+
+		if (after <= 0.0f) {
+			return Refusal.EXHAUSTED;
+		}
+
+		if (session.move != null && session.slipAt > 0 && session.elapsed >= session.slipAt) {
+			return Refusal.SLIPPED;
+		}
+
+		if (before >= StaminaRules.CRITICAL && after < StaminaRules.CRITICAL) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.critical"));
+		} else if (before >= StaminaRules.TIRED && after < StaminaRules.TIRED) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.tired"));
 		}
 
 		return null;
@@ -308,10 +373,27 @@ public final class ClimbingManager {
 			ticks *= 2;
 		}
 
-		beginMove(player, session, move, ticks);
+		float cost = 0.0f;
+		boolean slips = false;
+
+		// Stepping down onto the ground is free.
+		if (!player.isCreative() && move.type() != ClimbRules.MoveType.DISMOUNT) {
+			float stamina = StaminaManager.get(player);
+			ticks = (int) Math.round(ticks * StaminaRules.slowdown(stamina));
+			cost = StaminaRules.moveCost(config, move.hold(), direction);
+			float chance = StaminaRules.slipChance(config, stamina, move.hold());
+			double roll = slipRoll != null ? slipRoll.getAsDouble() : player.getRandom().nextFloat();
+			slips = chance > 0.0f && roll < chance;
+		}
+
+		beginMove(player, session, move, ticks, cost);
+		// The hand gives way halfway to the new hold.
+		session.slipAt = slips ? Math.max(1, ticks / 2) : 0;
 	}
 
-	private static void beginMove(ServerPlayer player, Session session, ClimbRules.Move move, int ticks) {
+	private static void beginMove(ServerPlayer player, Session session, ClimbRules.Move move, int ticks, float cost) {
+		session.costPerTick = cost / ticks;
+		session.slipAt = 0;
 		session.move = move;
 		session.moveTicks = ticks;
 		session.elapsed = 0;

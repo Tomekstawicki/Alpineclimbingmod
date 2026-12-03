@@ -30,6 +30,16 @@ public class ModConfig {
 	public int hardMoveTicks = 36;
 	/** Short stop between two moves. */
 	public int movePauseTicks = 4;
+	/** Stamina (out of 100) used by one block on an easy hold. */
+	public double staminaEasyMoveCost = 2.5;
+	/** Stamina used by one block on a hard hold. */
+	public double staminaHardMoveCost = 6.0;
+	/** Stamina used every second just by hanging on the wall. */
+	public double staminaHangDrainPerSecond = 0.4;
+	/** Stamina regained every second when standing still on the ground or a ledge. */
+	public double staminaRegenPerSecond = 6.0;
+	/** Chance (percent) of slipping on a hard hold with no stamina left. 0 turns slipping off. */
+	public int slipChanceMaxPercent = 35;
 
 	public static ModConfig get() {
 		return current;
@@ -71,5 +81,15 @@ public class ModConfig {
 		easyMoveTicks = Math.clamp(easyMoveTicks, 10, 200);
 		hardMoveTicks = Math.clamp(hardMoveTicks, 10, 200);
 		movePauseTicks = Math.clamp(movePauseTicks, 0, 40);
+		ModConfig defaults = new ModConfig();
+		staminaEasyMoveCost = valid(staminaEasyMoveCost, 0, 100, defaults.staminaEasyMoveCost);
+		staminaHardMoveCost = valid(staminaHardMoveCost, 0, 100, defaults.staminaHardMoveCost);
+		staminaHangDrainPerSecond = valid(staminaHangDrainPerSecond, 0, 20, defaults.staminaHangDrainPerSecond);
+		staminaRegenPerSecond = valid(staminaRegenPerSecond, 0.1, 100, defaults.staminaRegenPerSecond);
+		slipChanceMaxPercent = Math.clamp(slipChanceMaxPercent, 0, 100);
+	}
+
+	private static double valid(double value, double min, double max, double fallback) {
+		return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
 	}
 }

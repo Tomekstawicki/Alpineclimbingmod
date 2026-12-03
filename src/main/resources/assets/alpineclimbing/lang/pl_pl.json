@@ -21,5 +21,12 @@
 	"hud.alpineclimbing.ice": "Lód – potrzebne raki",
 	"hud.alpineclimbing.release": "[%s] puść ścianę",
 	"key.alpineclimbing.release": "Puść ścianę",
-	"key.category.alpineclimbing.climbing": "Alpine Climbing"
+	"key.category.alpineclimbing.climbing": "Alpine Climbing",
+	"message.alpineclimbing.too_tired": "Jesteś zbyt zmęczony – odpocznij",
+	"message.alpineclimbing.exhausted": "Brak sił – odpadasz!",
+	"message.alpineclimbing.slipped": "Ręka ześlizguje się z chwytu!",
+	"message.alpineclimbing.tired": "Tracisz siły – uważaj na trudne chwyty",
+	"message.alpineclimbing.critical": "Zaraz odpadniesz!",
+	"hud.alpineclimbing.stamina": "Siły",
+	"hud.alpineclimbing.slip_risk": "Ryzyko ześlizgnięcia"
 }

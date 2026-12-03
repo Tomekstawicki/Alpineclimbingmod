@@ -21,5 +21,12 @@
 	"hud.alpineclimbing.ice": "Ice: crampons needed",
 	"hud.alpineclimbing.release": "[%s] let go",
 	"key.alpineclimbing.release": "Let go of the wall",
-	"key.category.alpineclimbing.climbing": "Alpine Climbing"
+	"key.category.alpineclimbing.climbing": "Alpine Climbing",
+	"message.alpineclimbing.too_tired": "You are too tired: rest first",
+	"message.alpineclimbing.exhausted": "No strength left: you fall!",
+	"message.alpineclimbing.slipped": "Your hand slips off the hold!",
+	"message.alpineclimbing.tired": "Getting tired: careful on hard holds",
+	"message.alpineclimbing.critical": "You are about to fall!",
+	"hud.alpineclimbing.stamina": "Stamina",
+	"hud.alpineclimbing.slip_risk": "Risk of slipping"
 }

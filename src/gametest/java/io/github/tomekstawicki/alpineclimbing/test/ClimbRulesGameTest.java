@@ -23,6 +23,7 @@ import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.Refusal;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
 /**
  * Wall: x 2..4, y 2..5, at z 2, climbed from the south. Floor at y 1.
@@ -39,6 +40,15 @@ public class ClimbRulesGameTest {
 		expectStart(helper, player, EASY, Refusal.NEEDS_TWO_AXES, "no axes");
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.iceAxe()));
 		expectStart(helper, player, EASY, Refusal.NEEDS_TWO_AXES, "one axe");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void tooTiredToGrab(GameTestHelper helper) {
+		build(helper, Blocks.STONE);
+		Player player = climber(helper, 2);
+		StaminaManager.set(player, 5);
+		expectStart(helper, player, EASY, Refusal.TOO_TIRED, "grab without strength");
 		helper.succeed();
 	}
 
