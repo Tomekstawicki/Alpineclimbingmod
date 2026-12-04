@@ -84,6 +84,23 @@ public final class ClimbingManager {
 	private static final int ROPE_DOWN_TICKS = 8;
 	private static final int ROPE_UP_TICKS = 40;
 
+	/** A tied player on foot is caught once this far below the last footing... */
+	private static final double FOOT_CATCH_AFTER = 1.5;
+	/** ...but only over a drop deeper than this: smaller steps down are harmless. */
+	private static final double HARMLESS_DROP = 3.5;
+	/** Further than this in one tick is a teleport, not a fall. */
+	private static final double TELEPORT = 8.0;
+	/** A right-click this long after the previous one is a new click, not a held button. */
+	private static final int CLICK_GAP_TICKS = 6;
+	/** Time to press the release key again and unclip from the rope. */
+	private static final int UNCLIP_TICKS = 60;
+
+	/** Where a tied player on foot last stood; a NaN height means that this fall is not to be caught. */
+	private record Footing(double height, Vec3 seen) {
+	}
+
+	private static final Map<UUID, Footing> FOOTING = new HashMap<>();
+
 	private enum Mode {
 		WALL,
 		/** Dropping until the rope comes tight. */
@@ -96,6 +113,12 @@ public final class ClimbingManager {
 		Mode mode = Mode.WALL;
 		/** The rope key was pressed during a move: sit on the rope when it ends. */
 		boolean wantsRope;
+		/** The piton key was pressed during a move: hammer when it ends. */
+		boolean wantsPiton;
+		/** Server tick of the last right-click on the wall. */
+		int lastClick;
+		/** Until this server tick a second press of the release key unclips from the rope. */
+		int unclipUntil;
 		final ServerLevel level;
 		final Direction face;
 		BlockPos anchor;
@@ -145,6 +168,12 @@ public final class ClimbingManager {
 				return InteractionResult.PASS;
 			}
 
+			// Already on the wall: the right button hammers a piton.
+			if (player instanceof ServerPlayer serverPlayer && isClimbing(serverPlayer)) {
+				clickWall(serverPlayer);
+				return InteractionResult.SUCCESS;
+			}
+
 			BlockPos target = hit.getBlockPos();
 			Direction side = hit.getDirection();
 			BlockState clicked = level.getBlockState(target);
@@ -180,6 +209,7 @@ public final class ClimbingManager {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			SESSIONS.clear();
 			FELL_UNTIL.clear();
+			FOOTING.clear();
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof ServerPlayer player) {
@@ -209,6 +239,7 @@ public final class ClimbingManager {
 		}
 
 		Session session = new Session(player.level(), anchor, face);
+		session.lastClick = player.level().getServer().getTickCount();
 		SESSIONS.put(player.getUUID(), session);
 		player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, face, false));
 		BelayManager.setHanging(player, false);
@@ -321,6 +352,11 @@ public final class ClimbingManager {
 					clipPassedPitons(player, session.anchor, session.face);
 				}
 
+				if (session.wantsPiton) {
+					session.wantsPiton = false;
+					hammerPiton(player);
+				}
+
 				if (session.wantsRope) {
 					session.wantsRope = false;
 					sitOnRope(player, session);
@@ -338,6 +374,8 @@ public final class ClimbingManager {
 
 			fall(player, reason);
 		});
+
+		catchFallsOnFoot(server);
 	}
 
 	/** Advances one session and returns a reason when the player loses the wall. */
@@ -518,11 +556,24 @@ public final class ClimbingManager {
 	private static void fall(ServerPlayer player, Refusal reason) {
 		Session session = SESSIONS.get(player.getUUID());
 
-		if (session != null && session.mode == Mode.WALL && FALLS.contains(reason) && catchFall(player, session)) {
+		boolean tiedFall = session != null && session.mode == Mode.WALL && FALLS.contains(reason)
+				&& BelayManager.get(player) != null;
+
+		if (tiedFall && catchFall(player, session)) {
 			return;
 		}
 
 		stop(player, reason);
+
+		if (tiedFall && ClimbRules.groundWithin(player.level(), player, player.position(), HARMLESS_DROP) == null) {
+			missed(player);
+		}
+	}
+
+	/** The rope cannot stop this fall before the ground does. */
+	private static void missed(ServerPlayer player) {
+		FOOTING.put(player.getUUID(), new Footing(Double.NaN, player.position()));
+		player.sendOverlayMessage(Component.translatable("message.alpineclimbing.rope_missed"));
 	}
 
 	/** The release key: let go of the wall. */
@@ -534,7 +585,16 @@ public final class ClimbingManager {
 		}
 
 		if (session.mode == Mode.ROPE) {
-			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.on_rope"));
+			int now = session.level.getServer().getTickCount();
+
+			if (now < session.unclipUntil) {
+				stop(player, null);
+				BelayManager.untie(player, "message.alpineclimbing.untied");
+			} else {
+				session.unclipUntil = now + UNCLIP_TICKS;
+				player.sendOverlayMessage(Component.translatable("message.alpineclimbing.unclip_again",
+						Component.keybind("key.alpineclimbing.release")));
+			}
 		} else if (session.mode == Mode.WALL) {
 			fall(player, Refusal.RELEASED);
 		}
@@ -574,46 +634,180 @@ public final class ClimbingManager {
 			}
 
 			if (!loadPiton(session.level, protection, RopeMath.pitonWear(result.distance()))) {
-				points.removeLast();
-				player.sendOverlayMessage(Component.translatable("message.alpineclimbing.piton_pulled"));
-				BelayManager.set(player, points, false);
+				pullOut(player, points);
 				continue;
 			}
 
-			ItemStack rope = BelayManager.findRope(player);
-			rope.hurtAndBreak(RopeMath.ropeWear(result.distance()), session.level, player,
-					item -> player.sendOverlayMessage(Component.translatable("message.alpineclimbing.rope_broke")));
+			BlockPos anchor = new BlockPos(session.anchor.getX(), Mth.floor(result.endY()) + 1,
+					session.anchor.getZ());
+			return hang(player, session, points, anchor,
+					List.of(feet, start, new Vec3(column.x, result.endY(), column.z)), result.distance());
+		}
 
-			if (rope.isEmpty()) {
-				player.removeAttached(BelayManager.BELAY);
+		return false;
+	}
+
+	private static void pullOut(ServerPlayer player, List<BlockPos> points) {
+		points.removeLast();
+		player.sendOverlayMessage(Component.translatable("message.alpineclimbing.piton_pulled"));
+		BelayManager.set(player, points, false);
+	}
+
+	/** The rope comes tight at the end of the path; false when it breaks. */
+	private static boolean hang(ServerPlayer player, Session session, List<BlockPos> points, BlockPos anchor,
+			List<Vec3> path, double distance) {
+		ItemStack rope = BelayManager.findRope(player);
+		rope.hurtAndBreak(RopeMath.ropeWear(distance), session.level, player,
+				item -> player.sendOverlayMessage(Component.translatable("message.alpineclimbing.rope_broke")));
+
+		if (rope.isEmpty()) {
+			player.removeAttached(BelayManager.BELAY);
+			return false;
+		}
+
+		int ticks = Math.max(4, (int) Math.ceil(Math.sqrt(2.0 * distance / 0.06)));
+
+		BelayManager.set(player, points, true);
+		session.mode = Mode.CATCH;
+		session.anchor = anchor;
+		session.stalled = false;
+		session.wantsRope = false;
+		session.wantsPiton = false;
+		session.pressed = ClimbDirection.NONE;
+		beginMove(player, session, new ClimbRules.Move(ClimbRules.MoveType.STEP, null, anchor, path,
+				HoldQuality.EASY), ticks, 0.0f);
+		player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, session.face, true));
+		player.resetFallDistance();
+		playSound(player, SoundEvents.LEAD_BREAK);
+		player.sendOverlayMessage(Component.translatable("message.alpineclimbing.caught"));
+
+		// Last, because it can kill.
+		float damage = RopeMath.damage(ModConfig.get(), distance);
+
+		if (damage > 0 && !player.isCreative()) {
+			player.hurtServer(session.level, player.damageSources().fall(), damage);
+		}
+
+		return true;
+	}
+
+	/** Watches tied players who are not climbing: the rope also holds a fall from a ledge or a summit. */
+	private static void catchFallsOnFoot(MinecraftServer server) {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			UUID id = player.getUUID();
+
+			if (!player.isAlive() || SESSIONS.containsKey(id) || BelayManager.get(player) == null) {
+				FOOTING.remove(id);
+				continue;
+			}
+
+			Vec3 position = player.position();
+			Footing footing = FOOTING.get(id);
+
+			if (footing == null || player.onGround() || player.onClimbable() || !ClimbRules.canBeClimbing(player)
+					|| position.distanceTo(footing.seen()) > TELEPORT) {
+				FOOTING.put(id, new Footing(position.y, position));
+				continue;
+			}
+
+			double top = footing.height();
+			FOOTING.put(id, new Footing(top, position));
+
+			// False for NaN as well.
+			if (!(top - position.y >= FOOT_CATCH_AFTER)) {
+				continue;
+			}
+
+			double harmless = position.y - (top - HARMLESS_DROP);
+
+			if (harmless > 0 && ClimbRules.groundWithin(player.level(), player, position, harmless) != null) {
+				continue;
+			}
+
+			if (!catchOnFoot(player, top)) {
+				missed(player);
+			}
+		}
+	}
+
+	/** Where a falling player ends up on the rope: next to a close wall, or free in the air. */
+	private record Spot(BlockPos column, Direction face, double score) {
+	}
+
+	private static Spot hangingSpot(ServerPlayer player) {
+		Vec3 position = player.position();
+		BlockPos centre = BlockPos.containing(position);
+		Spot best = null;
+
+		for (Direction face : Direction.Plane.HORIZONTAL) {
+			for (int x = -3; x <= 3; x++) {
+				for (int z = -3; z <= 3; z++) {
+					BlockPos anchor = centre.offset(x, 0, z).relative(face.getOpposite());
+					Vec3 hanging = ClimbGeometry.hangingPosition(anchor, face);
+					Vec3 beside = new Vec3(hanging.x, position.y, hanging.z);
+					double distance = beside.distanceTo(position);
+
+					if (distance > 3.0) {
+						continue;
+					}
+
+					boolean wall = ClimbingSurfaces.classify(player.level(), anchor, face) != SurfaceType.NONE
+							|| ClimbingSurfaces.classify(player.level(), anchor.below(), face) != SurfaceType.NONE;
+					// A wall within a short swing is better than the nearest empty air.
+					double score = distance + (wall ? 0.0 : 4.0);
+
+					if ((best == null || score < best.score())
+							&& ClimbRules.isPathFree(player.level(), player, List.of(position, beside))) {
+						best = new Spot(anchor, face, score);
+					}
+				}
+			}
+		}
+
+		return best;
+	}
+
+	private static boolean catchOnFoot(ServerPlayer player, double top) {
+		Belay belay = BelayManager.get(player);
+		Spot spot = hangingSpot(player);
+
+		if (spot == null || BelayManager.findRope(player).isEmpty()) {
+			return false;
+		}
+
+		ServerLevel level = player.level();
+		Vec3 position = player.position();
+		Vec3 hanging = ClimbGeometry.hangingPosition(spot.column(), spot.face());
+		Vec3 start = new Vec3(hanging.x, position.y, hanging.z);
+		List<BlockPos> points = new ArrayList<>(belay.points());
+
+		while (!points.isEmpty()) {
+			BlockPos protection = points.getLast();
+			double endY = RopeMath.footCatchHeight(level, player, points, start, top, ModConfig.get().ropeLength);
+
+			if (Double.isNaN(endY)) {
 				return false;
 			}
 
-			Vec3 end = new Vec3(column.x, result.endY(), column.z);
-			BlockPos anchor = new BlockPos(session.anchor.getX(), Mth.floor(result.endY()) + 1,
-					session.anchor.getZ());
-			int ticks = Math.max(4, (int) Math.ceil(Math.sqrt(2.0 * result.distance() / 0.06)));
+			double distance = top - endY;
 
-			BelayManager.set(player, points, true);
-			session.mode = Mode.CATCH;
-			session.anchor = anchor;
-			session.stalled = false;
-			session.wantsRope = false;
-			session.pressed = ClimbDirection.NONE;
-			beginMove(player, session, new ClimbRules.Move(ClimbRules.MoveType.STEP, null, anchor,
-					List.of(feet, start, end), HoldQuality.EASY), ticks, 0.0f);
-			player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, session.face, true));
-			player.resetFallDistance();
-			playSound(player, SoundEvents.LEAD_BREAK);
-			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.caught"));
-
-			// Last, because it can kill.
-			float damage = RopeMath.damage(ModConfig.get(), result.distance());
-
-			if (damage > 0 && !player.isCreative()) {
-				player.hurtServer(session.level, player.damageSources().fall(), damage);
+			if (!loadPiton(level, protection, RopeMath.pitonWear(distance))) {
+				pullOut(player, points);
+				continue;
 			}
 
+			BlockPos anchor = new BlockPos(spot.column().getX(), Mth.floor(endY) + 1, spot.column().getZ());
+			Session session = new Session(level, anchor, spot.face());
+			SESSIONS.put(player.getUUID(), session);
+
+			if (!hang(player, session, points, anchor,
+					List.of(position, start, new Vec3(start.x, endY, start.z)), distance)) {
+				// The rope broke: there is nothing to hang on.
+				SESSIONS.remove(player.getUUID());
+				return false;
+			}
+
+			// The fall damage of the jerk may have killed, which ends the session by itself.
 			return true;
 		}
 
@@ -714,6 +908,17 @@ public final class ClimbingManager {
 			if (ground != null) {
 				beginMove(player, session, new ClimbRules.Move(ClimbRules.MoveType.DISMOUNT, null, session.anchor,
 						List.of(from, ground), HoldQuality.EASY), ROPE_DOWN_TICKS, 0.0f);
+				return;
+			}
+		}
+
+		// At the edge of a ledge the rope can be used to pull up over it.
+		if (up) {
+			ClimbRules.Move over = ClimbRules.planMove(session.level, player, session.anchor, session.face,
+					ClimbDirection.UP, ClimbingSurfaces.NATURAL_HOLDS);
+
+			if (over.type() == ClimbRules.MoveType.TOP_OUT) {
+				beginMove(player, session, over, ROPE_UP_TICKS * 2, 0.0f);
 				return;
 			}
 		}
@@ -823,6 +1028,18 @@ public final class ClimbingManager {
 		player.sendOverlayMessage(Component.translatable("message.alpineclimbing.grabbed"));
 	}
 
+	/** A right-click while on the wall; holding the button down counts only once. */
+	private static void clickWall(ServerPlayer player) {
+		Session session = SESSIONS.get(player.getUUID());
+		int now = player.level().getServer().getTickCount();
+		boolean fresh = now - session.lastClick > CLICK_GAP_TICKS;
+		session.lastClick = now;
+
+		if (fresh) {
+			hammerPiton(player);
+		}
+	}
+
 	/** The piton key: hammer a piton into the wall at the hands and clip the rope into it. */
 	public static void hammerPiton(ServerPlayer player) {
 		Session session = SESSIONS.get(player.getUUID());
@@ -832,8 +1049,13 @@ public final class ClimbingManager {
 			return;
 		}
 
-		if (session.move != null || session.mode == Mode.CATCH || session.syncDelay > 0) {
-			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.stop_first"));
+		if (session.mode == Mode.CATCH || session.syncDelay > 0) {
+			return;
+		}
+
+		if (session.move != null) {
+			// Remembered until the hand is on the next hold.
+			session.wantsPiton = true;
 			return;
 		}
 

@@ -85,16 +85,46 @@ public class ClimbingHud implements HudElement {
 			return;
 		}
 
+		pitonHint(player, result);
 		BlockPos anchor = ClientClimb.restingAnchor();
 
 		if (anchor == null) {
 			return;
 		}
 
+		if (belay != null && !fallIsHeld(client, player, belay)) {
+			result.add(new Line(Component.translatable("hud.alpineclimbing.no_protection"), 0, 73, ORANGE));
+		}
+
 		arrow(client, player, anchor, ClimbDirection.UP, "↑", 0, 14, result);
 		arrow(client, player, anchor, ClimbDirection.LEFT, "←", -14, 25, result);
 		arrow(client, player, anchor, ClimbDirection.DOWN, "↓", 0, 25, result);
 		arrow(client, player, anchor, ClimbDirection.RIGHT, "→", 14, 25, result);
+	}
+
+	/** How to hammer a piton: the axes cannot be put away on the wall, so it has to be said. */
+	private static void pitonHint(LocalPlayer player, List<Line> result) {
+		int pitons = 0;
+
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+
+			if (stack.is(holder -> holder.value() == ModItems.piton())) {
+				pitons += stack.getCount();
+			}
+		}
+
+		if (pitons > 0) {
+			result.add(new Line(Component.translatable("hud.alpineclimbing.hammer",
+					AlpineClimbingClient.pitonKey().getTranslatedKeyMessage(), pitons), 0, 62, WHITE));
+		}
+	}
+
+	/** Whether the rope would stop a fall from here before the ground does. */
+	private static boolean fallIsHeld(Minecraft client, LocalPlayer player, Belay belay) {
+		return RopeMath.planCatch(client.level, player, player.position(), belay.protection()).caught()
+				// Close to the ground there is nothing to warn about.
+				|| ClimbRules.groundWithin(client.level, player, player.position(), 3.0) != null;
 	}
 
 	private static void arrow(Minecraft client, LocalPlayer player, BlockPos anchor, ClimbDirection direction,

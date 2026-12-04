@@ -74,6 +74,34 @@ public final class RopeMath {
 		return new Catch(true, from.y - y, y);
 	}
 
+	/**
+	 * Where the rope holds a player who stepped or jumped off at height {@code top}: as far down as a
+	 * fall from there, or sooner when the whole length is out. NaN when the ground comes first.
+	 */
+	public static double footCatchHeight(Level level, Player player, List<BlockPos> points, Vec3 from, double top,
+			double ropeLength) {
+		double above = Math.max(0.0, top + HARNESS - point(level, points.getLast()).y);
+		double target = Math.floor(Math.min(top - (2.0 * above + STRETCH) + 0.5, from.y - 0.5));
+		double y = from.y;
+
+		for (double next = Math.ceil(from.y) - 1; next >= target; next--) {
+			double length = used(level, points, new Vec3(from.x, next, from.z));
+
+			// Out of rope and still going away from the piton.
+			if (y < from.y && length > ropeLength && length > used(level, points, new Vec3(from.x, y, from.z))) {
+				break;
+			}
+
+			if (!ClimbRules.isPathFree(level, player, List.of(new Vec3(from.x, y, from.z), new Vec3(from.x, next, from.z)))) {
+				return Double.NaN;
+			}
+
+			y = next;
+		}
+
+		return y;
+	}
+
 	/** Wear the catching piton takes. */
 	public static int pitonWear(double distance) {
 		return distance > 8 ? 2 : 1;

@@ -53,7 +53,6 @@
 	"message.alpineclimbing.no_piton_here": "A piton will not go in here",
 	"message.alpineclimbing.piton_placed": "You hammer in a piton",
 	"message.alpineclimbing.piton_by_hand": "On the ground: hold a piton and right-click rock",
-	"message.alpineclimbing.stop_first": "Stop first",
 	"message.alpineclimbing.caught": "The rope catches you!",
 	"message.alpineclimbing.piton_pulled": "The piton pulls out!",
 	"message.alpineclimbing.rope_broke": "The rope snapped!",
@@ -67,5 +66,9 @@
 	"hud.alpineclimbing.rope_length": "Rope %s/%s",
 	"hud.alpineclimbing.piton_wear_0": "Piton: sound",
 	"hud.alpineclimbing.piton_wear_1": "Piton: strained",
-	"hud.alpineclimbing.piton_wear_2": "Piton: barely holding"
+	"hud.alpineclimbing.piton_wear_2": "Piton: barely holding",
+  "message.alpineclimbing.rope_missed": "The rope did not hold: last piton too low",
+  "message.alpineclimbing.unclip_again": "Press [%s] again to unclip (you will fall)",
+  "hud.alpineclimbing.hammer": "[%s] or right click: hammer a piton (%s left)",
+  "hud.alpineclimbing.no_protection": "The rope will not hold a fall: hammer a piton higher"
 }

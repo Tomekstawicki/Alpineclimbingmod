@@ -32,8 +32,10 @@ import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 public final class BelayManager {
 	/** How far from the harness a piton can be to tie or clip the rope by hand. */
 	private static final double REACH = 2.5;
-	/** The rope may be this much over its length (stretch) before it slips off on the ground. */
+	/** The rope may be this much over its length (stretch) when it is clipped. */
 	private static final double GIVE = 2.0;
+	/** The client holds a walking player back; only something much stronger tears the rope off. */
+	private static final double BREAKS_AWAY = 8.0;
 
 	public static final AttachmentType<Belay> BELAY = AttachmentRegistry.create(
 			AlpineClimbing.id("belay"), builder -> builder
@@ -166,7 +168,7 @@ public final class BelayManager {
 		return best;
 	}
 
-	/** Pitons that are gone leave the rope; a rope that is gone or too short comes undone. */
+	/** Pitons that are gone leave the rope; without a rope, or dragged far beyond it, it comes undone. */
 	private static void tick(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Belay belay = get(player);
@@ -186,9 +188,9 @@ public final class BelayManager {
 
 			set(player, points, belay.hanging());
 
-			// On the wall the moves themselves respect the length.
-			if (!ClimbingManager.isClimbing(player)
-					&& RopeMath.used(player.level(), points, player.position()) > ModConfig.get().ropeLength + GIVE) {
+			// On the wall the moves themselves respect the length, and a fall is for the rope to catch.
+			if (!ClimbingManager.isClimbing(player) && player.onGround()
+					&& RopeMath.used(player.level(), points, player.position()) > ModConfig.get().ropeLength + BREAKS_AWAY) {
 				untie(player, "message.alpineclimbing.untied_too_far");
 			}
 		}

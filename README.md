@@ -1,6 +1,6 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.5.0 – wspinaczka, wytrzymałość, sprzęt i liny.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.5.1 – wspinaczka, wytrzymałość, sprzęt i liny.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
@@ -45,6 +45,8 @@ lub zejście na ziemię, czerwony `×` – nie da się.
 - **Hak** (3 szt. z 1 sztabki i 1 bryłki żelaza, układane pionowo) wbija się w skałę lub lód: na ziemi jak
   zwykły blok, na ścianie klawiszem **H** (kosztuje 4 siły). Gładkie bloki i ziemia go nie przyjmą.
 - **Lina** (8 nici w pierścień jak skrzynia): ma 20 bloków i musi być w ekwipunku.
+- **Hak na ścianie:** nie musisz odkładać czekanów. Wspinając się, kliknij **prawym przyciskiem** w ścianę
+  albo naciśnij **H**. Hak wbija się na wysokości rąk (musisz go mieć w ekwipunku).
 - **B** przy haku przywiązuje linę. Wspinając się, wpinasz się automatycznie w mijane haki.
   B na ziemi odwiązuje.
 - **Upadek z liną:** spadasz o dwa razy tyle, ile byłeś nad ostatnim hakiem, plus 1 blok, i zawisasz.
@@ -53,7 +55,11 @@ lub zejście na ziemię, czerwony `×` – nie da się.
 - **Na linie:** S – zjazd, W – powolne wychodzenie do haka (kosztuje siły), B – chwyć ścianę.
   Siły wracają powoli, tylko do 30%. B na ścianie pozwala usiąść na linie bez upadku (np. żeby zjechać).
 - **R** na ścianie z liną: puszczasz się i lina Cię łapie.
-- Lina działa tylko podczas wspinaczki. Zwykłe zejście z urwiska pieszo to zwykły upadek.
+- **Lina działa też pieszo:** jeśli będąc przywiązanym spadniesz z urwiska lub szczytu, lina Cię złapie.
+  Pod nią możesz zjechać (S), a przy ścianie chwycić ją (B) i wspiąć się z powrotem.
+- Idąc po ziemi nie odejdziesz dalej niż na długość liny: lina Cię przytrzyma.
+- **Utknąłeś na linie?** Naciśnij **R** dwa razy, aby się odpiąć (spadniesz).
+- Gdy pod ostatnim hakiem jest za mało miejsca, na ekranie pojawia się ostrzeżenie, że lina nie złapie.
 
 ## Które bloki
 Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, także o bloki z innych modów):

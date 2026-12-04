@@ -53,7 +53,6 @@
 	"message.alpineclimbing.no_piton_here": "Tu nie da się wbić haka",
 	"message.alpineclimbing.piton_placed": "Wbijasz hak",
 	"message.alpineclimbing.piton_by_hand": "Na ziemi: trzymaj hak w ręce i kliknij prawym na skałę",
-	"message.alpineclimbing.stop_first": "Najpierw się zatrzymaj",
 	"message.alpineclimbing.caught": "Lina Cię łapie!",
 	"message.alpineclimbing.piton_pulled": "Hak wyrwany!",
 	"message.alpineclimbing.rope_broke": "Lina pękła!",
@@ -67,5 +66,9 @@
 	"hud.alpineclimbing.rope_length": "Lina %s/%s",
 	"hud.alpineclimbing.piton_wear_0": "Hak: dobry",
 	"hud.alpineclimbing.piton_wear_1": "Hak: naruszony",
-	"hud.alpineclimbing.piton_wear_2": "Hak: ledwo trzyma"
+	"hud.alpineclimbing.piton_wear_2": "Hak: ledwo trzyma",
+  "message.alpineclimbing.rope_missed": "Lina nie złapała: za nisko ostatni hak",
+  "message.alpineclimbing.unclip_again": "Naciśnij [%s] jeszcze raz, aby się odpiąć (spadniesz)",
+  "hud.alpineclimbing.hammer": "[%s] lub prawy przycisk: wbij hak (masz %s)",
+  "hud.alpineclimbing.no_protection": "Lina nie złapie upadku: wbij hak wyżej"
 }

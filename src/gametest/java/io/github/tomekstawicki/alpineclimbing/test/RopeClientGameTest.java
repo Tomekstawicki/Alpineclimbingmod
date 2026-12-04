@@ -66,7 +66,8 @@ public class RopeClientGameTest implements FabricClientGameTest {
 			check(wear(world, first) == 0, "no first piton");
 			check(points(world) == 1, "rope not tied");
 			climbTo(context, base.getY() + 4);
-			context.getInput().pressKey(AlpineClimbingClient.pitonKey());
+			// The second one with the right button, the axes still in hand.
+			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(20);
 			BlockPos second = base.above(5).south();
 			check(wear(world, second) == 0, "no second piton");
@@ -132,7 +133,61 @@ public class RopeClientGameTest implements FabricClientGameTest {
 			context.waitTicks(60);
 			check(wear(world, base.above(5).south()) == -1, "worn piton held");
 			check(points(world) == 1, "points after pulling out: " + points(world));
+			context.waitTicks(40);
+
+			// Walking off the top of the wall while tied to a piton up there.
+			int top = base.getY() + HEIGHT;
+			tieOnTop(context, world, base.west().above(HEIGHT), base.getX() + 0.5, top, base.getZ() + 0.5);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> ClientClimb.isActive(), 100);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(40);
+			check(hanging(context), "walked off and not hanging");
+			double caughtAt = playerY(context);
+			check(caughtAt > top - 5.5 && caughtAt < top - 1.5, "caught on foot at: " + (caughtAt - top));
+			check(points(world) == 1, "untied by the fall");
+			float hurt = world.getServer().computeOnServer(server -> player(server).getHealth());
+			check(hurt > 17, "damage of a fall on foot: " + hurt);
+
+			// Back onto the wall and over the edge again.
+			context.getInput().pressKey(AlpineClimbingClient.ropeKey());
+			context.waitTicks(20);
+			check(!hanging(context), "did not grab the wall after the fall");
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitFor(client -> !ClientClimb.isActive(), 300);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(20);
+			check(Math.abs(playerY(context) - top) < 0.05, "not back on top: " + (playerY(context) - top));
+
+			// Walking along a long ledge: the rope holds the player back instead of coming undone.
+			int high = base.getY() + 30;
+			world.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(
+					base.getX() - 1, high - 1, base.getZ(), base.getX() + 1, high - 1, base.getZ() + 35));
+			tieOnTop(context, world, new BlockPos(base.getX() - 1, high, base.getZ()),
+					base.getX() + 0.5, high, base.getZ() + 0.5);
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitTicks(200);
+			double walked = context.computeOnClient(client -> client.player.getZ()) - base.getZ();
+			context.getInput().releaseKey(options -> options.keyUp);
+			check(walked > 17 && walked < 23, "walked on a rope: " + walked);
+			check(points(world) == 1, "untied by walking");
 		}
+	}
+
+	/** Puts a piton on top of a block, the player beside it facing south, and ties the two. */
+	private static void tieOnTop(ClientGameTestContext context, TestSingleplayerContext world, BlockPos piton,
+			double x, int y, double z) {
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			ClimbingManager.stop(player, null);
+			player.removeAttached(BelayManager.BELAY);
+			player.setHealth(20);
+			player.level().setBlockAndUpdate(piton, ModBlocks.piton().defaultBlockState());
+		});
+		world.getServer().runCommand("tp @a %s %d %s 0 0".formatted(x, y, z));
+		context.waitTicks(20);
+		world.getServer().runOnServer(server -> BelayManager.set(player(server), java.util.List.of(piton), false));
+		context.waitTicks(10);
 	}
 
 	private static void climbTo(ClientGameTestContext context, int y) {
