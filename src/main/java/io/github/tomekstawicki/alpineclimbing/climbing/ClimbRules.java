@@ -322,7 +322,7 @@ public final class ClimbRules {
 	}
 
 	/** Position standing on the ground at most {@code depth} below the feet, or null. */
-	private static Vec3 groundWithin(Level level, Player player, Vec3 feet, double depth) {
+	public static Vec3 groundWithin(Level level, Player player, Vec3 feet, double depth) {
 		for (int sixteenth = 1; sixteenth <= (int) (depth * 16); sixteenth++) {
 			if (!level.noCollision(player, ClimbGeometry.box(feet.add(0, -sixteenth / 16.0, 0)))) {
 				return feet.add(0, -(sixteenth - 1) / 16.0, 0);

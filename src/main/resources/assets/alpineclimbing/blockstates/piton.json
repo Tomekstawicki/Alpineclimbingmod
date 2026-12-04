@@ -1,0 +1,27 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "alpineclimbing:block/piton"
+		},
+		"facing=east": {
+			"model": "alpineclimbing:block/piton",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "alpineclimbing:block/piton",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "alpineclimbing:block/piton",
+			"y": 270
+		},
+		"facing=up": {
+			"model": "alpineclimbing:block/piton",
+			"x": 270
+		},
+		"facing=down": {
+			"model": "alpineclimbing:block/piton",
+			"x": 90
+		}
+	}
+}

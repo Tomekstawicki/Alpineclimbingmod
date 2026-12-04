@@ -1,13 +1,13 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.4.0 – wspinaczka, wytrzymałość i sprzęt.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.5.0 – wspinaczka, wytrzymałość, sprzęt i liny.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
 - wspinaczka po skale: chwyty łatwe, trudne i brak chwytu, ruch w górę, w dół i na boki,
   wejście na szczyt ściany, zejście na ziemię, zapis przy wylogowaniu.
 
-**Jeszcze nie ma:** lin (Etap 5), animacji i dźwięków, przechodzenia za narożnik.
+**Jeszcze nie ma:** wysokości i tlenu, animacji i dźwięków, przechodzenia za narożnik.
 
 ## Sterowanie
 | Czynność | Klawisz |
@@ -40,6 +40,21 @@ lub zejście na ziemię, czerwony `×` – nie da się.
 - Poniżej 15% trwałości sprzęt zwiększa ryzyko ześlizgnięcia na trudnych chwytach. Pęknięcie = upadek.
 - Po śmierci założone raki wypadają tak jak reszta ekwipunku.
 
+## Haki, lina i asekuracja
+- Lina wygląda jak smycz dla zwierząt z gry: zwisa, gdy jest luźna, i napina się, gdy na niej wisisz.
+- **Hak** (3 szt. z 1 sztabki i 1 bryłki żelaza, układane pionowo) wbija się w skałę lub lód: na ziemi jak
+  zwykły blok, na ścianie klawiszem **H** (kosztuje 4 siły). Gładkie bloki i ziemia go nie przyjmą.
+- **Lina** (8 nici w pierścień jak skrzynia): ma 20 bloków i musi być w ekwipunku.
+- **B** przy haku przywiązuje linę. Wspinając się, wpinasz się automatycznie w mijane haki.
+  B na ziemi odwiązuje.
+- **Upadek z liną:** spadasz o dwa razy tyle, ile byłeś nad ostatnim hakiem, plus 1 blok, i zawisasz.
+  Jeśli wcześniej trafisz w ziemię lub półkę, lina nie pomoże. Szarpnięcie zadaje małe obrażenia,
+  zużywa linę i hak. Zużyty hak może się wyrwać.
+- **Na linie:** S – zjazd, W – powolne wychodzenie do haka (kosztuje siły), B – chwyć ścianę.
+  Siły wracają powoli, tylko do 30%. B na ścianie pozwala usiąść na linie bez upadku (np. żeby zjechać).
+- **R** na ścianie z liną: puszczasz się i lina Cię łapie.
+- Lina działa tylko podczas wspinaczki. Zwykłe zejście z urwiska pieszo to zwykły upadek.
+
 ## Które bloki
 Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, także o bloki z innych modów):
 - `climbable_rock` – m.in. kamień, granit, dioryt, andezyt, tuf, bruk, rudy węgla, żelaza, miedzi i szmaragdu,
@@ -52,7 +67,8 @@ Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, tak
 `iceAxeDurability`, `cramponsDurability`, `easyMoveTicks` (28), `hardMoveTicks` (36), `movePauseTicks` (4),
 `staminaEasyMoveCost` (2.5), `staminaHardMoveCost` (6), `staminaHangDrainPerSecond` (0.4),
 `staminaRegenPerSecond` (6), `slipChanceMaxPercent` (35, 0 wyłącza ześlizgiwanie), `staminaIceCostFactor` (1.2),
-`wornGearSlipPercent` (10).
+`wornGearSlipPercent` (10), `ropeLength` (20), `ropeDurability` (32), `pitonStaminaCost` (4),
+`ropeFallDamagePercent` (25), `ropeRestLimit` (30).
 20 ticków to 1 sekunda. Na serwerze trwałość ustaw tak samo u serwera i graczy.
 
 ## Pobranie i instalacja

@@ -22,7 +22,9 @@ public enum Refusal {
 	EXHAUSTED,
 	SLIPPED,
 	EDGE_TOO_FAR,
-	GEAR_BROKE;
+	GEAR_BROKE,
+	ROPE_END,
+	AT_PROTECTION;
 
 	public Component message() {
 		return Component.translatable("message.alpineclimbing." + name().toLowerCase(Locale.ROOT));

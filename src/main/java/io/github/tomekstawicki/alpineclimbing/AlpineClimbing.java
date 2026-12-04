@@ -12,7 +12,9 @@ import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.network.ModNetworking;
+import io.github.tomekstawicki.alpineclimbing.registry.ModBlocks;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.rope.BelayManager;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 
 public class AlpineClimbing implements ModInitializer {
@@ -22,11 +24,13 @@ public class AlpineClimbing implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModConfig config = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json"));
+		ModBlocks.register();
 		ModItems.register(config);
 		ModNetworking.register();
 		ClimbingManager.register();
 		StaminaManager.register();
 		GearManager.register();
+		BelayManager.register();
 		LOGGER.info("Alpine Climbing initialized");
 	}
 

@@ -59,6 +59,14 @@ public final class ClimbingSurfaces {
 		return state.is(ModTags.CLIMBABLE_ROCK) ? SurfaceType.ROCK : SurfaceType.NONE;
 	}
 
+	/** Whether a piton can be hammered into this face: rock or ice that is not polished smooth. */
+	public static boolean holdsPiton(BlockGetter level, BlockPos pos, Direction face) {
+		BlockState state = level.getBlockState(pos);
+		return state.isFaceSturdy(level, pos, face) && !state.is(ModTags.SMOOTH)
+				&& (state.is(ModTags.CLIMBABLE_ROCK) || state.is(ModTags.CLIMBABLE_HARD_ROCK)
+						|| state.is(ModTags.CLIMBABLE_ICE) || state.is(ModTags.CLIMBABLE_HARD_ICE));
+	}
+
 	private static HoldQuality naturalHold(BlockPos pos, Direction face, SurfaceType type) {
 		if (!type.isRock() && !type.isIce()) {
 			return HoldQuality.NONE;

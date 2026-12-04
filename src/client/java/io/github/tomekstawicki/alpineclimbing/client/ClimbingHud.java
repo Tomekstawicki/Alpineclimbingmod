@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -24,7 +25,12 @@ import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
 import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
+import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
+import io.github.tomekstawicki.alpineclimbing.rope.Belay;
+import io.github.tomekstawicki.alpineclimbing.rope.BelayManager;
+import io.github.tomekstawicki.alpineclimbing.rope.PitonBlock;
+import io.github.tomekstawicki.alpineclimbing.rope.RopeMath;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaManager;
 import io.github.tomekstawicki.alpineclimbing.stamina.StaminaRules;
 
@@ -69,6 +75,16 @@ public class ClimbingHud implements HudElement {
 	private static void climbingHints(Minecraft client, LocalPlayer player, List<Line> result) {
 		result.add(new Line(Component.translatable("hud.alpineclimbing.release",
 				AlpineClimbingClient.releaseKey().getTranslatedKeyMessage()), 0, 40, WHITE));
+		Belay belay = BelayManager.get(player);
+
+		if (belay != null && belay.hanging()) {
+			result.clear();
+			result.add(new Line(Component.translatable("hud.alpineclimbing.on_rope"), 0, 25, WHITE));
+			result.add(new Line(Component.translatable("hud.alpineclimbing.rope_grab",
+					AlpineClimbingClient.ropeKey().getTranslatedKeyMessage()), 0, 40, WHITE));
+			return;
+		}
+
 		BlockPos anchor = ClientClimb.restingAnchor();
 
 		if (anchor == null) {
@@ -105,6 +121,18 @@ public class ClimbingHud implements HudElement {
 	}
 
 	private static void targetHint(Minecraft client, LocalPlayer player, List<Line> result) {
+		if (client.hitResult instanceof BlockHitResult pitonHit && pitonHit.getType() == HitResult.Type.BLOCK) {
+			BlockState state = client.level.getBlockState(pitonHit.getBlockPos());
+
+			if (state.getBlock() instanceof PitonBlock) {
+				int wear = state.getValue(PitonBlock.WEAR);
+				result.add(hint("piton_wear_" + wear, wear == 0 ? GREEN : wear == 1 ? YELLOW : RED));
+				result.add(new Line(Component.translatable("hud.alpineclimbing.rope_key",
+						AlpineClimbingClient.ropeKey().getTranslatedKeyMessage()), 0, 25, WHITE));
+				return;
+			}
+		}
+
 		boolean holdsAxe = player.getMainHandItem().is(holder -> holder.value() == ModItems.iceAxe())
 				|| player.getOffhandItem().is(holder -> holder.value() == ModItems.iceAxe());
 
@@ -152,6 +180,26 @@ public class ClimbingHud implements HudElement {
 
 	private static Line hint(String key, int color) {
 		return new Line(Component.translatable("hud.alpineclimbing." + key), 0, 14, color);
+	}
+
+	/** How much of the tied rope is in use. */
+	private static void ropeLength(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+
+		if (player == null || client.level == null || player.isSpectator()) {
+			return;
+		}
+
+		Belay belay = BelayManager.get(player);
+
+		if (belay == null) {
+			return;
+		}
+
+		int length = ModConfig.get().ropeLength;
+		int used = (int) Math.ceil(RopeMath.used(client.level, belay.points(), player.position()));
+		graphics.text(client.font, Component.translatable("hud.alpineclimbing.rope_length", used, length),
+				graphics.guiWidth() / 2 + 118, graphics.guiHeight() - 34, used >= length - 2 ? ORANGE : WHITE, true);
 	}
 
 	/** Worn crampons with their durability bar, above the stamina bar. */
@@ -205,6 +253,7 @@ public class ClimbingHud implements HudElement {
 		int centreY = graphics.guiHeight() / 2;
 		staminaBar(client, graphics);
 		wornGear(client, graphics);
+		ropeLength(client, graphics);
 
 		for (Line line : lines) {
 			graphics.centeredText(client.font, line.text(), centreX + line.x(), centreY + line.y(), line.color());

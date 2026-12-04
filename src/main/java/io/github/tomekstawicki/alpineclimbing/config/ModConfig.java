@@ -44,6 +44,15 @@ public class ModConfig {
 	public double staminaIceCostFactor = 1.2;
 	/** Extra chance (percent) of slipping on a hard hold with gear about to break. */
 	public int wornGearSlipPercent = 10;
+	/** Length of one rope in blocks. */
+	public int ropeLength = 20;
+	public int ropeDurability = 32;
+	/** Stamina needed to hammer in a piton while on the wall. */
+	public double pitonStaminaCost = 4.0;
+	/** Damage of a caught fall as a percentage of one point for every block past three. */
+	public int ropeFallDamagePercent = 25;
+	/** Hanging on the rope, stamina slowly recovers up to this much. */
+	public double ropeRestLimit = 30.0;
 
 	public static ModConfig get() {
 		return current;
@@ -93,6 +102,11 @@ public class ModConfig {
 		slipChanceMaxPercent = Math.clamp(slipChanceMaxPercent, 0, 100);
 		staminaIceCostFactor = valid(staminaIceCostFactor, 0.5, 5, defaults.staminaIceCostFactor);
 		wornGearSlipPercent = Math.clamp(wornGearSlipPercent, 0, 100);
+		ropeLength = Math.clamp(ropeLength, 4, 48);
+		ropeDurability = Math.clamp(ropeDurability, 1, 10_000);
+		pitonStaminaCost = valid(pitonStaminaCost, 0, 100, defaults.pitonStaminaCost);
+		ropeFallDamagePercent = Math.clamp(ropeFallDamagePercent, 0, 100);
+		ropeRestLimit = valid(ropeRestLimit, 0, 100, defaults.ropeRestLimit);
 	}
 
 	private static double valid(double value, double min, double max, double fallback) {
