@@ -14,12 +14,20 @@ jobs:
         run: |
           JARS=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | grep -E 'minecraft-(merged|common|clientonly|client)' | grep -v sources | tr '\n' ':')
           p(){ echo "=== $1"; javap -p -classpath "$JARS" "$1"; }
-          p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -iE 'leash|interface'
-          p 'net.minecraft.client.renderer.entity.state.EntityRenderState$LeashState'
-          p net.minecraft.client.renderer.entity.state.EntityRenderState | grep -iE 'leash|lightCoords'
-          F=$(unzip -l $(echo $JARS | tr ':' '\n' | grep -i client | head -1) 2>/dev/null | grep -oE 'net/minecraft/client/renderer/[A-Za-z/]*Leash[A-Za-z$]*\.class' | sed 's/\.class//;s#/#.#g')
-          echo "$F"
-          for c in $F; do p "$c"; done
-          for c in $F; do case $c in *FeatureRenderer) javap -p -c -constants -classpath "$JARS" "$c" | grep -E '^  [a-zA-Z]|ldc|invoke|getfield|iconst|bipush|fmul|fadd' | head -150;; esac; done
-          javap -p -c -classpath "$JARS" net.minecraft.client.renderer.entity.EntityRenderer | grep -B2 -A60 'extractRenderState(T, S, float);' | grep -E 'LeashState|lightEngine|getBrightness|putfield' | head -40
-          p net.minecraft.client.renderer.state.level.CameraRenderState | grep -E ' pos;'
+          p net.minecraft.world.effect.MobEffect | grep -E 'class| MobEffect\(|applyEffectTick|shouldApply|getDisplayName'
+          p net.minecraft.world.effect.MobEffectInstance | grep -E 'public.*MobEffectInstance\(|INFINITE|getAmplifier'
+          p net.minecraft.world.effect.MobEffectCategory
+          p net.minecraft.world.entity.LivingEntity | grep -E ' (addEffect|removeEffect|getEffect|hasEffect)\('
+          p net.minecraft.client.gui.screens.Screen | grep -E ' (Screen|init|extractRenderState|extractBackground|isPauseScreen|addRenderableWidget|rebuildWidgets|onClose|keyPressed|tick)\('
+          p net.minecraft.client.gui.components.Button | grep -E 'static|class'
+          p 'net.minecraft.client.gui.components.Button$Builder' | grep public
+          p net.minecraft.client.gui.GuiGraphicsExtractor | grep -E ' (text|centeredText|fill|item|itemDecorations|blitSprite)\('
+          p net.minecraft.client.Minecraft | grep -iE 'screen'
+          p net.minecraft.client.gui.Gui | grep -iE 'screen|effect'
+          p net.minecraft.client.gui.Hud | grep -iE 'effect'
+          javap -c -p -classpath "$JARS" net.minecraft.client.gui.Hud | grep -A25 'getMobEffectSprite(' | head -40
+          p net.minecraft.world.level.Level | grep -E ' (getMaxY|getMinY|dimension)\('
+          p net.minecraft.world.level.LevelHeightAccessor
+          p net.minecraft.server.level.ServerPlayer | grep -E 'isSleeping|getSleepTimer|isSleepingLongEnough'
+          p net.minecraft.world.entity.player.Player | grep -E 'getSleepTimer|isSleepingLongEnough'
+          F=$(find ~/.gradle .gradle -name '*.jar' | grep -E 'fabric-entity-events' | grep -v sources | head -1); javap -classpath "$F:$JARS" net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents | head -30
