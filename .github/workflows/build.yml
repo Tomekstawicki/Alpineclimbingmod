@@ -13,8 +13,13 @@ jobs:
       - name: print signatures
         run: |
           JARS=$(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' | grep -E 'minecraft-(merged|common|clientonly|client)' | grep -v sources | tr '\n' ':')
-          echo "$JARS" | tr ':' '\n'
-          for c in net.minecraft.server.network.ServerGamePacketListenerImpl net.minecraft.world.entity.Entity; do
-            javap -p -c -constants -classpath "$JARS" $c | awk '/^  [a-z].*(noBlocksAround|isEntityFloating|isPlayerFloating|checkFloating)/{f=1} f{print} /^$/{f=0}' | grep -E '^  [a-z]|ldc|invoke' | head -40
-          done
-          javap -p -classpath "$JARS" net.minecraft.server.network.ServerGamePacketListenerImpl | grep -iE 'float|aboveGround|noBlocks'
+          p(){ echo "=== $1"; javap -p -classpath "$JARS" "$1"; }
+          p net.minecraft.client.renderer.OrderedSubmitNodeCollector | grep -iE 'leash|interface'
+          p 'net.minecraft.client.renderer.entity.state.EntityRenderState$LeashState'
+          p net.minecraft.client.renderer.entity.state.EntityRenderState | grep -iE 'leash|lightCoords'
+          F=$(unzip -l $(echo $JARS | tr ':' '\n' | grep -i client | head -1) 2>/dev/null | grep -oE 'net/minecraft/client/renderer/[A-Za-z/]*Leash[A-Za-z$]*\.class' | sed 's/\.class//;s#/#.#g')
+          echo "$F"
+          for c in $F; do p "$c"; done
+          for c in $F; do case $c in *FeatureRenderer) javap -p -c -constants -classpath "$JARS" "$c" | grep -E '^  [a-zA-Z]|ldc|invoke|getfield|iconst|bipush|fmul|fadd' | head -150;; esac; done
+          javap -p -c -classpath "$JARS" net.minecraft.client.renderer.entity.EntityRenderer | grep -B2 -A60 'extractRenderState(T, S, float);' | grep -E 'LeashState|lightEngine|getBrightness|putfield' | head -40
+          p net.minecraft.client.renderer.state.level.CameraRenderState | grep -E ' pos;'
