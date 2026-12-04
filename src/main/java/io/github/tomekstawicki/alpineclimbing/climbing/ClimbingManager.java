@@ -604,7 +604,7 @@ public final class ClimbingManager {
 					List.of(feet, start, end), HoldQuality.EASY), ticks, 0.0f);
 			player.setAttached(SAVED_CLIMB, new SavedClimb(anchor, session.face, true));
 			player.resetFallDistance();
-			playSound(player, SoundEvents.LEASH_BREAK);
+			playSound(player, SoundEvents.LEAD_BREAK);
 			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.caught"));
 
 			// Last, because it can kill.
