@@ -50,6 +50,11 @@ public class RopeClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("tp @a %s %d %s 180 0".formatted(
 					base.getX() + 0.5, base.getY(), base.getZ() + 1.8));
 			context.waitTicks(20);
+			// Not fed well enough to heal by itself, so that the small damage of a caught fall can be seen.
+			world.getServer().runOnServer(server -> {
+				player(server).getFoodData().setFoodLevel(12);
+				player(server).getFoodData().setSaturation(0);
+			});
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(20);
 			check(context.computeOnClient(client -> ClientClimb.isActive()), "not climbing");
