@@ -1,6 +1,6 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.5.1 – wspinaczka, wytrzymałość, sprzęt i liny.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.6.0 – wspinaczka, wytrzymałość, sprzęt, liny, wysokość i tlen.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
@@ -61,6 +61,35 @@ lub zejście na ziemię, czerwony `×` – nie da się.
 - **Utknąłeś na linie?** Naciśnij **R** dwa razy, aby się odpiąć (spadniesz).
 - Gdy pod ostatnim hakiem jest za mało miejsca, na ekranie pojawia się ostrzeżenie, że lina nie złapie.
 
+## Wysokość
+Działa w Nadświecie, w trybie przetrwania i przygody. Progi zależą od świata:
+
+| Strefa | Zwykły świat (Y) | Bardzo wysoki świat (Y) |
+|---|---|---|
+| średnia (aklimatyzacja) | od 140 | od 300 |
+| duża | od 180 | od 500 |
+| ekstremalna | od 240 | od 700 |
+
+| Efekt | Skąd się bierze | Co robi |
+|---|---|---|
+| Choroba wysokościowa I–III | za szybkie wejście, brak aklimatyzacji | obniża maksymalne siły (85/65/45), od II spowalnia wspinaczkę |
+| Niedotlenienie I–III | duża wysokość bez tlenu | wspinaczka zużywa więcej sił |
+| Wyczerpanie wysokościowe I–II | wysiłek wysoko w górach | siły wracają wolniej; odpoczynek leczy |
+| Aklimatyzacja I–III | czas spędzony wysoko | łagodzi chorobę i niedotlenienie |
+| Tlenoterapia I–II | maska i butla | łagodzi niedotlenienie |
+
+- Aklimatyzacja: ok. 20 minut (1 dzień w grze) na poziom. Poziom I zdobędziesz w strefie średniej,
+  II i III wymagają wyższych obozów. Przespana noc na wysokości daje dodatkowe pół poziomu.
+  Po zejściu w doliny powoli zanika. Zostaje po śmierci i wylogowaniu.
+- Choroba narasta przez kilka minut i mija po zejściu niżej. Mleko jej nie usuwa.
+
+## Tlen
+- **Maska** (skóra, szyba, bryłka żelaza) i **butla** (5 sztabek miedzi, bryłka żelaza): załóż prawym
+  przyciskiem albo na ekranie sprzętu (**J**).
+- **K** zmienia przepływ: wyłączony, I, II (mocniejszy, zużywa 2 razy szybciej).
+- Butla starcza na 10 minut przy przepływie I. Tlen płynie tylko od strefy średniej w górę.
+- **Uzupełnianie:** butla + 3 wodorosty w oknie wytwarzania.
+
 ## Które bloki
 Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, także o bloki z innych modów):
 - `climbable_rock` – m.in. kamień, granit, dioryt, andezyt, tuf, bruk, rudy węgla, żelaza, miedzi i szmaragdu,
@@ -70,6 +99,12 @@ Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, tak
 - `climbable_hard_ice` – niebieski lód.
 
 ## Ustawienia (`config/alpineclimbing.json`)
+Wysokość: `altitudeEnabled`, `altitudeProfile` (`auto`/`vanilla`/`mountains`/`custom`), `mediumAltitude`,
+`highAltitude`, `extremeAltitude`, `acclimatizationMinutesPerLevel`, `sicknessMinutesPerLevel`,
+`altitudeTimeFactor` (np. 10 przyspiesza wszystko do testów), `altitudePenaltyPercent`, `oxygenTankSeconds`,
+`altitudeHud` (`auto`/`always`/`off`).
+
+Pozostałe:
 `iceAxeDurability`, `cramponsDurability`, `easyMoveTicks` (28), `hardMoveTicks` (36), `movePauseTicks` (4),
 `staminaEasyMoveCost` (2.5), `staminaHardMoveCost` (6), `staminaHangDrainPerSecond` (0.4),
 `staminaRegenPerSecond` (6), `slipChanceMaxPercent` (35, 0 wyłącza ześlizgiwanie), `staminaIceCostFactor` (1.2),

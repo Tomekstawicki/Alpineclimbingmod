@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeManager;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 
@@ -58,7 +59,8 @@ public final class StaminaManager {
 	}
 
 	public static void set(Player player, float value) {
-		float clamped = Math.clamp(value, 0.0f, StaminaRules.MAX);
+		// Altitude sickness lowers what can be recovered.
+		float clamped = Math.clamp(value, 0.0f, AltitudeManager.staminaCap(player));
 
 		if (clamped != get(player)) {
 			player.setAttached(STAMINA, clamped);
@@ -73,13 +75,18 @@ public final class StaminaManager {
 			boolean walking = rest.lastPosition != null && rest.lastPosition.distanceToSqr(position) > 1.0e-4;
 			rest.lastPosition = position;
 
+			if (player.isAlive() && get(player) > AltitudeManager.staminaCap(player)) {
+				set(player, get(player));
+			}
+
 			if (!player.isAlive() || ClimbingManager.isClimbing(player) || !player.onGround()) {
 				rest.groundTicks = 0;
 				continue;
 			}
 
 			if (++rest.groundTicks > REST_DELAY_TICKS && !player.isSprinting()) {
-				set(player, get(player) + StaminaRules.restPerTick(ModConfig.get(), walking));
+				set(player, get(player)
+						+ StaminaRules.restPerTick(ModConfig.get(), walking) * AltitudeManager.regenFactor(player));
 			}
 		}
 	}

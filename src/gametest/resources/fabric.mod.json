@@ -10,11 +10,13 @@
 			"io.github.tomekstawicki.alpineclimbing.test.ClimbRulesGameTest",
 			"io.github.tomekstawicki.alpineclimbing.test.StaminaGameTest",
 			"io.github.tomekstawicki.alpineclimbing.test.GearGameTest",
-			"io.github.tomekstawicki.alpineclimbing.test.RopeGameTest"
+			"io.github.tomekstawicki.alpineclimbing.test.RopeGameTest",
+			"io.github.tomekstawicki.alpineclimbing.test.AltitudeGameTest"
 		],
 		"fabric-client-gametest": [
 			"io.github.tomekstawicki.alpineclimbing.test.ClimbingClientGameTest",
-			"io.github.tomekstawicki.alpineclimbing.test.RopeClientGameTest"
+			"io.github.tomekstawicki.alpineclimbing.test.RopeClientGameTest",
+			"io.github.tomekstawicki.alpineclimbing.test.AltitudeClientGameTest"
 		]
 	}
 }

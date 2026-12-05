@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"L": "minecraft:leather",
+		"G": "minecraft:glass_pane",
+		"N": "minecraft:iron_nugget"
+	},
+	"pattern": [
+		"L L",
+		"LGL",
+		" N "
+	],
+	"result": {
+		"count": 1,
+		"id": "alpineclimbing:oxygen_mask"
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"alpineclimbing:oxygen_tank",
+		"minecraft:kelp",
+		"minecraft:kelp",
+		"minecraft:kelp"
+	],
+	"result": {
+		"count": 1,
+		"id": "alpineclimbing:oxygen_tank"
+	}
+}

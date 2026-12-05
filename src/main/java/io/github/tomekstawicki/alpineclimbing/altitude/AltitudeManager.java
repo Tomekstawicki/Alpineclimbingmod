@@ -1,0 +1,239 @@
+package io.github.tomekstawicki.alpineclimbing.altitude;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import com.mojang.serialization.Codec;
+
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+
+import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
+import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
+import io.github.tomekstawicki.alpineclimbing.oxygen.OxygenManager;
+import io.github.tomekstawicki.alpineclimbing.registry.ModEffects;
+
+/**
+ * Follows every player's altitude once a second. The saved values are the truth; the status effects
+ * only show them, so milk cannot cure the mountain.
+ */
+public final class AltitudeManager {
+	private static final int PERIOD = 20;
+	/** Sleeping this long is a night at the camp. */
+	private static final int NIGHT_TICKS = 100;
+	private static final long NIGHT_COOLDOWN = 20_000;
+	private static final float NIGHT_BONUS = 0.5f;
+
+	/** Progress kept through death: 0 to 3. */
+	public static final AttachmentType<Float> ACCLIMATIZATION = AttachmentRegistry.create(
+			AlpineClimbing.id("acclimatization"), builder -> builder
+					.persistent(Codec.FLOAT)
+					.copyOnDeath()
+					.syncWith(ByteBufCodecs.FLOAT, AttachmentSyncPredicate.targetOnly()));
+
+	/** A new body after death starts healthy. */
+	public static final AttachmentType<Condition> CONDITION = AttachmentRegistry.create(
+			AlpineClimbing.id("condition"), builder -> builder
+					.persistent(Condition.CODEC)
+					.syncWith(Condition.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+	private static final Map<UUID, Integer> SLEEPING = new HashMap<>();
+	private static final Map<UUID, Long> LAST_NIGHT = new HashMap<>();
+
+	private AltitudeManager() {
+	}
+
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(AltitudeManager::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> SLEEPING.remove(listener.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SLEEPING.clear();
+			LAST_NIGHT.clear();
+		});
+	}
+
+	public static float acclimatization(Player player) {
+		float value = player.getAttachedOrElse(ACCLIMATIZATION, 0.0f);
+		return Float.isFinite(value) ? Math.clamp(value, 0.0f, AltitudeRules.MAX_ACCLIMATIZATION) : 0.0f;
+	}
+
+	public static void setAcclimatization(Player player, float value) {
+		if (value != acclimatization(player)) {
+			player.setAttached(ACCLIMATIZATION, value);
+		}
+	}
+
+	public static Condition condition(Player player) {
+		return player.getAttachedOrElse(CONDITION, Condition.HEALTHY);
+	}
+
+	public static AltitudeRules.Thresholds thresholds(Level level) {
+		return AltitudeRules.thresholds(ModConfig.get(), level.getMaxY());
+	}
+
+	public static float staminaCap(Player player) {
+		return AltitudeRules.staminaCap(ModConfig.get(), condition(player).sicknessLevel());
+	}
+
+	public static float drainFactor(Player player) {
+		Condition condition = condition(player);
+		return AltitudeRules.drainFactor(ModConfig.get(), condition.hypoxiaLevel(), condition.therapy());
+	}
+
+	public static float regenFactor(Player player) {
+		return AltitudeRules.regenFactor(ModConfig.get(), condition(player).exhaustionLevel());
+	}
+
+	public static double speedFactor(Player player) {
+		Condition condition = condition(player);
+		return AltitudeRules.speedFactor(ModConfig.get(), condition.sicknessLevel(), condition.exhaustionLevel());
+	}
+
+	/** Altitude matters only to a living body in the overworld. */
+	private static boolean affected(ServerPlayer player) {
+		return ModConfig.get().altitudeEnabled && !player.isCreative() && !player.isSpectator()
+				&& player.level().dimension() == Level.OVERWORLD;
+	}
+
+	private static void tick(MinecraftServer server) {
+		boolean second = server.getTickCount() % PERIOD == 0;
+
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!player.isAlive()) {
+				continue;
+			}
+
+			watchSleep(player);
+
+			if (second) {
+				update(player);
+			}
+		}
+	}
+
+	private static void update(ServerPlayer player) {
+		if (!affected(player)) {
+			player.removeAttached(CONDITION);
+			show(player, Condition.HEALTHY, 0);
+			return;
+		}
+
+		ModConfig config = ModConfig.get();
+		AltitudeRules.Thresholds thresholds = thresholds(player.level());
+		float severity = AltitudeRules.severity(thresholds, player.getY());
+		Condition old = player.getAttached(CONDITION);
+
+		if (old == null) {
+			// Newly arrived (first join, respawn): not counted as a rapid ascent.
+			old = new Condition(severity, 0, 0, 0, 0, 0);
+		}
+
+		double seconds = config.altitudeTimeFactor;
+		float acclimatization = AltitudeRules.acclimatize(acclimatization(player), severity, seconds,
+				config.acclimatizationMinutesPerLevel * 60.0);
+		setAcclimatization(player, acclimatization);
+
+		// The tank empties in real time, whatever the speed of the body's changes.
+		int therapy = OxygenManager.breathe(player, severity);
+
+		boolean climbing = ClimbingManager.isClimbing(player);
+		boolean effort = climbing ? !ClimbingManager.isOnRope(player) : player.isSprinting();
+		boolean resting = player.isSleeping() || !climbing && player.onGround() && !player.isSprinting();
+		float reference = AltitudeRules.follow(old.reference(), severity, seconds);
+		double sicknessSeconds = config.sicknessMinutesPerLevel * 60.0;
+		float sickness = AltitudeRules.approach(old.sickness(),
+				AltitudeRules.sicknessTarget(severity, reference, acclimatization), seconds,
+				sicknessSeconds, sicknessSeconds / 2.0);
+		float hypoxia = AltitudeRules.approach(old.hypoxia(),
+				AltitudeRules.hypoxiaTarget(severity, acclimatization, therapy), seconds, 30.0, 10.0);
+		float exhaustion = AltitudeRules.exhaustion(old.exhaustion(), severity, effort, resting, seconds, 240.0);
+
+		Condition condition = new Condition(reference, sickness, hypoxia, exhaustion,
+				AltitudeRules.zone(thresholds, player.getY()), therapy);
+
+		if (!condition.equals(player.getAttached(CONDITION))) {
+			player.setAttached(CONDITION, condition);
+		}
+
+		warn(player, old, condition);
+		show(player, condition, AltitudeRules.level(acclimatization, 3));
+	}
+
+	private static void warn(ServerPlayer player, Condition old, Condition now) {
+		if (now.sicknessLevel() > old.sicknessLevel()) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.sickness_" + now.sicknessLevel()));
+		} else if (now.hypoxiaLevel() > old.hypoxiaLevel()) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.hypoxia"));
+		} else if (now.exhaustionLevel() > old.exhaustionLevel()) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.altitude_exhaustion"));
+		}
+	}
+
+	private static void show(ServerPlayer player, Condition condition, int acclimatization) {
+		effect(player, ModEffects.altitudeSickness(), condition.sicknessLevel());
+		effect(player, ModEffects.hypoxia(), condition.hypoxiaLevel());
+		effect(player, ModEffects.altitudeExhaustion(), condition.exhaustionLevel());
+		effect(player, ModEffects.oxygenTherapy(), condition.therapy());
+		effect(player, ModEffects.acclimatization(), acclimatization);
+	}
+
+	private static void effect(ServerPlayer player, Holder<MobEffect> effect, int level) {
+		MobEffectInstance current = player.getEffect(effect);
+
+		if (current != null && current.getAmplifier() == level - 1) {
+			return;
+		}
+
+		if (current != null) {
+			player.removeEffect(effect);
+		}
+
+		if (level > 0) {
+			player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, level - 1,
+					true, false, true));
+		}
+	}
+
+	/** A night spent high up adapts the body more than the same time awake. */
+	private static void watchSleep(ServerPlayer player) {
+		UUID id = player.getUUID();
+
+		if (player.isSleeping()) {
+			SLEEPING.merge(id, 1, Integer::sum);
+			return;
+		}
+
+		Integer slept = SLEEPING.remove(id);
+
+		if (slept == null || slept < NIGHT_TICKS || !affected(player)) {
+			return;
+		}
+
+		long now = player.level().getGameTime();
+		float severity = AltitudeRules.severity(thresholds(player.level()), player.getY());
+		float before = acclimatization(player);
+		float after = Math.max(before, Math.min(Math.min(3.0f, severity * 2.0f), before + NIGHT_BONUS));
+
+		if (after > before && now - LAST_NIGHT.getOrDefault(id, -NIGHT_COOLDOWN) >= NIGHT_COOLDOWN) {
+			LAST_NIGHT.put(id, now);
+			setAcclimatization(player, after);
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.night_at_camp"));
+		}
+	}
+}

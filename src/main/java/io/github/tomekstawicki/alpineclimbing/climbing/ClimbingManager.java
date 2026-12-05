@@ -37,6 +37,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
+import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
 import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
@@ -452,7 +453,7 @@ public final class ClimbingManager {
 	/** Pays for hanging and for the current move; returns why the player falls off, or null. */
 	private static Refusal spendStamina(ServerPlayer player, Session session) {
 		float before = StaminaManager.get(player);
-		float cost = (float) (ModConfig.get().staminaHangDrainPerSecond / 20.0);
+		float cost = (float) (ModConfig.get().staminaHangDrainPerSecond / 20.0) * AltitudeManager.drainFactor(player);
 
 		if (session.move != null && session.elapsed <= session.moveTicks) {
 			cost += session.costPerTick;
@@ -527,11 +528,11 @@ public final class ClimbingManager {
 		// Stepping down onto the ground is free.
 		if (!player.isCreative() && move.type() != ClimbRules.MoveType.DISMOUNT) {
 			float stamina = StaminaManager.get(player);
-			ticks = (int) Math.round(ticks * StaminaRules.slowdown(stamina));
+			ticks = (int) Math.round(ticks * StaminaRules.slowdown(stamina) * AltitudeManager.speedFactor(player));
 			SurfaceType target = ClimbingSurfaces.classify(session.level, move.anchor(), session.face);
 			boolean ice = target.isIce()
 					|| ClimbingSurfaces.classify(session.level, session.anchor, session.face).isIce();
-			cost = StaminaRules.moveCost(config, move.hold(), direction);
+			cost = StaminaRules.moveCost(config, move.hold(), direction) * AltitudeManager.drainFactor(player);
 
 			if (ice) {
 				cost *= (float) config.staminaIceCostFactor;
@@ -869,7 +870,7 @@ public final class ClimbingManager {
 			// Hanging in the harness rests a little, never as much as standing on a ledge.
 			if (stamina < config.ropeRestLimit) {
 				StaminaManager.set(player, (float) Math.min(config.ropeRestLimit,
-						stamina + config.staminaRegenPerSecond / 4.0 / 20.0));
+						stamina + config.staminaRegenPerSecond / 4.0 / 20.0 * AltitudeManager.regenFactor(player)));
 			}
 		}
 
@@ -935,7 +936,8 @@ public final class ClimbingManager {
 			refusal = Refusal.NO_SPACE;
 		}
 
-		float cost = up && !player.isCreative() ? (float) ModConfig.get().staminaHardMoveCost : 0.0f;
+		float cost = up && !player.isCreative()
+				? (float) ModConfig.get().staminaHardMoveCost * AltitudeManager.drainFactor(player) : 0.0f;
 
 		if (refusal == null && StaminaManager.get(player) < cost) {
 			refusal = Refusal.TOO_TIRED;

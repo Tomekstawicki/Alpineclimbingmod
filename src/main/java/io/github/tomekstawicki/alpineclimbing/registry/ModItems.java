@@ -18,7 +18,7 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
-import io.github.tomekstawicki.alpineclimbing.item.CramponsItem;
+import io.github.tomekstawicki.alpineclimbing.item.WornGearItem;
 
 public final class ModItems {
 	public static final ResourceKey<Item> ICE_AXE_KEY = key("ice_axe");
@@ -27,6 +27,11 @@ public final class ModItems {
 	public static final ResourceKey<Item> ROPE_KEY = key("rope");
 	public static final ResourceKey<Item> PITON_KEY = key("piton");
 
+	public static final ResourceKey<Item> OXYGEN_MASK_KEY = key("oxygen_mask");
+	public static final ResourceKey<Item> OXYGEN_TANK_KEY = key("oxygen_tank");
+
+	private static Item oxygenMask;
+	private static Item oxygenTank;
 	private static Item rope;
 	private static Item piton;
 	private static Item iceAxe;
@@ -51,15 +56,28 @@ public final class ModItems {
 		return crampons;
 	}
 
+	public static Item oxygenMask() {
+		return oxygenMask;
+	}
+
+	public static Item oxygenTank() {
+		return oxygenTank;
+	}
+
 	public static void register(ModConfig config) {
 		iceAxe = register(ICE_AXE_KEY, Item::new, new Item.Properties()
 				.durability(config.iceAxeDurability)
 				.repairable(ItemTags.IRON_TOOL_MATERIALS)
 				.enchantable(14));
-		crampons = register(CRAMPONS_KEY, CramponsItem::new, new Item.Properties()
+		crampons = register(CRAMPONS_KEY, WornGearItem::new, new Item.Properties()
 				.durability(config.cramponsDurability)
 				.repairable(ItemTags.IRON_TOOL_MATERIALS)
 				.enchantable(14));
+
+		oxygenMask = register(OXYGEN_MASK_KEY, WornGearItem::new, new Item.Properties().stacksTo(1));
+		// The durability bar is the oxygen gauge; the last point is never used, so the tank cannot break.
+		oxygenTank = register(OXYGEN_TANK_KEY, WornGearItem::new,
+				new Item.Properties().durability(config.oxygenTankSeconds + 1));
 
 		rope = register(ROPE_KEY, Item::new, new Item.Properties()
 				.durability(config.ropeDurability)
@@ -75,6 +93,8 @@ public final class ModItems {
 					output.accept(crampons);
 					output.accept(rope);
 					output.accept(piton);
+					output.accept(oxygenMask);
+					output.accept(oxygenTank);
 				})
 				.build();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, AlpineClimbing.id("equipment"), tab);

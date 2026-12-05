@@ -8,9 +8,9 @@ import net.minecraft.world.level.Level;
 
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 
-/** Using the item puts the crampons on. */
-public class CramponsItem extends Item {
-	public CramponsItem(Properties properties) {
+/** Using the item puts it on. */
+public class WornGearItem extends Item {
+	public WornGearItem(Properties properties) {
 		super(properties);
 	}
 

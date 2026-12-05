@@ -17,6 +17,8 @@ import net.minecraft.world.phys.HitResult;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
+import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeManager;
+import io.github.tomekstawicki.alpineclimbing.altitude.Condition;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbDirection;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbRules;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
@@ -25,6 +27,8 @@ import io.github.tomekstawicki.alpineclimbing.climbing.HoldQuality;
 import io.github.tomekstawicki.alpineclimbing.climbing.SurfaceType;
 import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
+import io.github.tomekstawicki.alpineclimbing.gear.GearSlot;
+import io.github.tomekstawicki.alpineclimbing.oxygen.OxygenManager;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 import io.github.tomekstawicki.alpineclimbing.rope.Belay;
@@ -250,6 +254,61 @@ public class ClimbingHud implements HudElement {
 		}
 	}
 
+	/** Top left: where you are, how used to it, and how much oxygen is left. */
+	private static void altitudePanel(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+		String mode = ModConfig.get().altitudeHud;
+
+		if (player == null || client.level == null || player.isSpectator() || player.isCreative()
+				|| mode.equals("off") || !ModConfig.get().altitudeEnabled) {
+			return;
+		}
+
+		Condition condition = AltitudeManager.condition(player);
+		float acclimatization = AltitudeManager.acclimatization(player);
+		ItemStack mask = GearManager.worn(player, GearSlot.MASK);
+		ItemStack tank = GearManager.worn(player, GearSlot.TANK);
+		boolean apparatus = !mask.isEmpty() || !tank.isEmpty();
+
+		if (!mode.equals("always") && condition.zone() == 0 && !apparatus) {
+			return;
+		}
+
+		int zone = condition.zone();
+		int zoneColor = zone == 0 ? GREEN : zone == 1 ? WHITE : zone == 2 ? YELLOW : RED;
+		graphics.text(client.font, Component.translatable("hud.alpineclimbing.altitude", player.getBlockY(),
+				Component.translatable("hud.alpineclimbing.zone_" + zone)), 6, 6, zoneColor, true);
+		int level = (int) acclimatization;
+		int percent = level >= 3 ? 100 : (int) ((acclimatization - level) * 100);
+		graphics.text(client.font, Component.translatable("hud.alpineclimbing.acclimatization", level, percent),
+				6, 17, WHITE, true);
+
+		if (!apparatus) {
+			return;
+		}
+
+		Component line;
+		int color = WHITE;
+
+		if (mask.isEmpty()) {
+			line = Component.translatable("hud.alpineclimbing.no_mask");
+			color = ORANGE;
+		} else if (tank.isEmpty()) {
+			line = Component.translatable("hud.alpineclimbing.no_tank");
+			color = ORANGE;
+		} else if (OxygenManager.left(tank) == 0) {
+			line = Component.translatable("hud.alpineclimbing.tank_empty");
+			color = RED;
+		} else {
+			float share = OxygenManager.share(tank);
+			line = Component.translatable("hud.alpineclimbing.oxygen", (int) Math.ceil(share * 100),
+					Component.translatable("hud.alpineclimbing.flow_" + OxygenManager.flow(player)));
+			color = share < 0.2f ? ORANGE : WHITE;
+		}
+
+		graphics.text(client.font, line, 6, 28, color, true);
+	}
+
 	/** To the right of the hotbar, shown while climbing and until stamina is full again. */
 	private static void staminaBar(Minecraft client, GuiGraphicsExtractor graphics) {
 		LocalPlayer player = client.player;
@@ -260,7 +319,9 @@ public class ClimbingHud implements HudElement {
 
 		float stamina = StaminaManager.get(player);
 
-		if (!ClientClimb.isActive() && stamina >= StaminaRules.MAX) {
+		float cap = AltitudeManager.staminaCap(player);
+
+		if (!ClientClimb.isActive() && stamina >= cap && cap >= StaminaRules.MAX) {
 			return;
 		}
 
@@ -273,6 +334,9 @@ public class ClimbingHud implements HudElement {
 		graphics.fill(left - 1, top - 1, left + BAR_WIDTH + 1, top + 6, blink ? WHITE : 0xFF000000);
 		graphics.fill(left, top, left + BAR_WIDTH, top + 5, 0xFF3A3A3A);
 		graphics.fill(left, top, left + Math.round(BAR_WIDTH * stamina / StaminaRules.MAX), top + 5, color);
+		// The part that altitude sickness has taken away.
+		graphics.fill(left + Math.round(BAR_WIDTH * cap / StaminaRules.MAX), top, left + BAR_WIDTH, top + 5,
+				0xFF6B2A2A);
 		graphics.text(client.font, Component.translatable("hud.alpineclimbing.stamina"), left, top - 11, WHITE, true);
 	}
 
@@ -284,6 +348,7 @@ public class ClimbingHud implements HudElement {
 		staminaBar(client, graphics);
 		wornGear(client, graphics);
 		ropeLength(client, graphics);
+		altitudePanel(client, graphics);
 
 		for (Line line : lines) {
 			graphics.centeredText(client.font, line.text(), centreX + line.x(), centreY + line.y(), line.color());

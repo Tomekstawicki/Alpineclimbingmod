@@ -14,17 +14,29 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.client.render.CramponsRendering;
+import io.github.tomekstawicki.alpineclimbing.client.render.OxygenRendering;
+import io.github.tomekstawicki.alpineclimbing.gear.GearSlot;
 import io.github.tomekstawicki.alpineclimbing.client.render.RopeRendering;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
 import io.github.tomekstawicki.alpineclimbing.network.RopeActionPayload;
-import io.github.tomekstawicki.alpineclimbing.network.TakeOffCramponsPayload;
+import io.github.tomekstawicki.alpineclimbing.network.GearActionPayload;
 
 public class AlpineClimbingClient implements ClientModInitializer {
 	private static KeyMapping releaseKey;
 	private static KeyMapping takeOffKey;
 
+	private static KeyMapping gearKey;
+	private static KeyMapping flowKey;
 	private static KeyMapping ropeKey;
 	private static KeyMapping pitonKey;
+
+	public static KeyMapping gearKey() {
+		return gearKey;
+	}
+
+	public static KeyMapping flowKey() {
+		return flowKey;
+	}
 
 	public static KeyMapping ropeKey() {
 		return ropeKey;
@@ -53,7 +65,12 @@ public class AlpineClimbingClient implements ClientModInitializer {
 				"key.alpineclimbing.rope", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, category));
 		pitonKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.alpineclimbing.piton", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
+		gearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.alpineclimbing.gear", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
+		flowKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.alpineclimbing.flow", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 		CramponsRendering.register();
+		OxygenRendering.register();
 		RopeRendering.register();
 
 		ClientPlayNetworking.registerGlobalReceiver(ClimbSyncPayload.TYPE,
@@ -72,7 +89,19 @@ public class AlpineClimbingClient implements ClientModInitializer {
 
 		while (takeOffKey.consumeClick()) {
 			if (client.player != null) {
-				ClientPlayNetworking.send(new TakeOffCramponsPayload());
+				ClientPlayNetworking.send(new GearActionPayload(GearActionPayload.TAKE_OFF, GearSlot.CRAMPONS.ordinal()));
+			}
+		}
+
+		while (gearKey.consumeClick()) {
+			if (client.player != null) {
+				client.gui.setScreen(new GearScreen());
+			}
+		}
+
+		while (flowKey.consumeClick()) {
+			if (client.player != null) {
+				ClientPlayNetworking.send(new GearActionPayload(GearActionPayload.CYCLE_FLOW, 0));
 			}
 		}
 

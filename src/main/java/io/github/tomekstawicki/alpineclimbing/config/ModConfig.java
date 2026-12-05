@@ -54,6 +54,26 @@ public class ModConfig {
 	/** Hanging on the rope, stamina slowly recovers up to this much. */
 	public double ropeRestLimit = 30.0;
 
+	/** Altitude effects and acclimatization. */
+	public boolean altitudeEnabled = true;
+	/** "auto" (by the world's height), "vanilla" (140/180/240), "mountains" (300/500/700) or "custom". */
+	public String altitudeProfile = "auto";
+	/** Used by the "custom" profile. */
+	public int mediumAltitude = 140;
+	public int highAltitude = 180;
+	public int extremeAltitude = 240;
+	/** 20 minutes is one Minecraft day. */
+	public double acclimatizationMinutesPerLevel = 20.0;
+	public double sicknessMinutesPerLevel = 4.0;
+	/** Speeds up everything the altitude does to the body; for trying it out. */
+	public double altitudeTimeFactor = 1.0;
+	/** Strength of the penalties; 0 leaves only the icons. */
+	public int altitudePenaltyPercent = 100;
+	/** Seconds of oxygen in a tank at flow I; flow II uses it twice as fast. */
+	public int oxygenTankSeconds = 600;
+	/** The altitude panel: "auto" (high up or with oxygen), "always" or "off". */
+	public String altitudeHud = "auto";
+
 	public static ModConfig get() {
 		return current;
 	}
@@ -107,6 +127,16 @@ public class ModConfig {
 		pitonStaminaCost = valid(pitonStaminaCost, 0, 100, defaults.pitonStaminaCost);
 		ropeFallDamagePercent = Math.clamp(ropeFallDamagePercent, 0, 100);
 		ropeRestLimit = valid(ropeRestLimit, 0, 100, defaults.ropeRestLimit);
+		altitudeProfile = altitudeProfile == null ? defaults.altitudeProfile : altitudeProfile;
+		altitudeHud = altitudeHud == null ? defaults.altitudeHud : altitudeHud;
+		mediumAltitude = Math.clamp(mediumAltitude, -64, 4000);
+		highAltitude = Math.clamp(highAltitude, mediumAltitude + 1, 4001);
+		extremeAltitude = Math.clamp(extremeAltitude, highAltitude + 1, 4002);
+		acclimatizationMinutesPerLevel = valid(acclimatizationMinutesPerLevel, 0.1, 1000, defaults.acclimatizationMinutesPerLevel);
+		sicknessMinutesPerLevel = valid(sicknessMinutesPerLevel, 0.1, 1000, defaults.sicknessMinutesPerLevel);
+		altitudeTimeFactor = valid(altitudeTimeFactor, 0.1, 100, defaults.altitudeTimeFactor);
+		altitudePenaltyPercent = Math.clamp(altitudePenaltyPercent, 0, 200);
+		oxygenTankSeconds = Math.clamp(oxygenTankSeconds, 30, 30_000);
 	}
 
 	private static double valid(double value, double min, double max, double fallback) {

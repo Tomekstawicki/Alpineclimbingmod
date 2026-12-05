@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"C": "minecraft:copper_ingot",
+		"N": "minecraft:iron_nugget"
+	},
+	"pattern": [
+		" N ",
+		"C C",
+		"CCC"
+	],
+	"result": {
+		"count": 1,
+		"id": "alpineclimbing:oxygen_tank"
+	}
+}

@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbDirection;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
+import io.github.tomekstawicki.alpineclimbing.gear.GearSlot;
+import io.github.tomekstawicki.alpineclimbing.oxygen.OxygenManager;
 
 public final class ModNetworking {
 	private ModNetworking() {
@@ -15,9 +17,22 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(ClimbSyncPayload.TYPE, ClimbSyncPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ClimbInputPayload.TYPE, ClimbInputPayload.CODEC);
 
-		PayloadTypeRegistry.serverboundPlay().register(TakeOffCramponsPayload.TYPE, TakeOffCramponsPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(TakeOffCramponsPayload.TYPE,
-				(payload, context) -> GearManager.takeOffCrampons(context.player()));
+		PayloadTypeRegistry.serverboundPlay().register(GearActionPayload.TYPE, GearActionPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(GearActionPayload.TYPE, (payload, context) -> {
+			if (!context.player().isAlive() || context.player().isSpectator()) {
+				return;
+			}
+
+			GearSlot slot = GearSlot.byId(payload.slot());
+
+			if (payload.action() == GearActionPayload.CYCLE_FLOW) {
+				OxygenManager.cycleFlow(context.player());
+			} else if (slot != null && payload.action() == GearActionPayload.TAKE_OFF) {
+				GearManager.takeOff(context.player(), slot);
+			} else if (slot != null && payload.action() == GearActionPayload.PUT_ON) {
+				GearManager.equipFromInventory(context.player(), slot);
+			}
+		});
 
 		PayloadTypeRegistry.serverboundPlay().register(RopeActionPayload.TYPE, RopeActionPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(RopeActionPayload.TYPE, (payload, context) -> {
