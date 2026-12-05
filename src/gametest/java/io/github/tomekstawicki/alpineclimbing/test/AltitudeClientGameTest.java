@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -68,6 +69,34 @@ public class AltitudeClientGameTest implements FabricClientGameTest {
 			float cap = world.getServer().computeOnServer(server -> AltitudeManager.staminaCap(player(server)));
 			float stamina = world.getServer().computeOnServer(server -> StaminaManager.get(player(server)));
 			check(cap < 100 && stamina <= cap, "stamina " + stamina + " over the limit " + cap);
+
+			// Cold without a suit, warmer with one.
+			check(sick.cold() >= 1, "not cold: " + sick);
+			check(context.computeOnClient(client -> client.player.hasEffect(ModEffects.hypothermia())), "no cold icon");
+			world.getServer().runCommand("give @a alpineclimbing:alpine_suit");
+			context.waitTicks(10);
+			world.getServer().runOnServer(server -> GearManager.equipFromInventory(player(server), GearSlot.SUIT));
+			context.waitTicks(60);
+			check(condition(world).cold() < sick.cold(), "suit does not warm: " + condition(world));
+
+			// Severe sickness: slower walking, no sprint, darkened edges of the view.
+			double normal = world.getServer().computeOnServer(
+					server -> player(server).getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+			world.getServer().runOnServer(server -> {
+				Condition now = AltitudeManager.condition(player(server));
+				player(server).setAttached(AltitudeManager.CONDITION, new Condition(now.reference(), 3.4f,
+						now.hypoxia(), now.exhaustion(), now.zone(), now.therapy(), now.cold()));
+			});
+			context.waitTicks(30);
+			double speed = world.getServer().computeOnServer(
+					server -> player(server).getAttributeValue(Attributes.MOVEMENT_SPEED));
+			check(speed < normal * 0.9, "walking speed " + speed + " of " + normal);
+			check(context.computeOnClient(client -> AltitudeManager.isWinded(client.player)), "client not winded");
+			check(!context.computeOnClient(client -> {
+				client.player.setSprinting(true);
+				return client.player.isSprinting();
+			}), "sprinting while severely sick");
+			context.takeScreenshot("severe_sickness");
 
 			// Mask from the hand, tank from the gear screen's request.
 			world.getServer().runCommand("item replace entity @a weapon.mainhand with alpineclimbing:oxygen_mask");
@@ -135,6 +164,8 @@ public class AltitudeClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			check(!context.computeOnClient(client -> client.player.hasEffect(ModEffects.altitudeSickness())),
 					"creative player is sick");
+			check(world.getServer().computeOnServer(server -> player(server).getAttributeValue(Attributes.MOVEMENT_SPEED)
+					== player(server).getAttributeBaseValue(Attributes.MOVEMENT_SPEED)), "creative player is slow");
 		}
 	}
 

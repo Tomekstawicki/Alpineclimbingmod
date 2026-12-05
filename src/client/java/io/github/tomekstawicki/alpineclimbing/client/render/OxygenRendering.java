@@ -33,8 +33,10 @@ public final class OxygenRendering {
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof AvatarRenderer avatar) {
-				helper.register(new OxygenLayer(avatar, new HumanoidModel<>(context.bakeLayer(LAYERS.head())), MASK));
-				helper.register(new OxygenLayer(avatar, new HumanoidModel<>(context.bakeLayer(LAYERS.chest())), TANK));
+				helper.register(new WornLayer(avatar, new HumanoidModel<>(context.bakeLayer(LAYERS.head())), MASK,
+						AlpineClimbing.id("textures/entity/oxygen.png")));
+				helper.register(new WornLayer(avatar, new HumanoidModel<>(context.bakeLayer(LAYERS.chest())), TANK,
+						AlpineClimbing.id("textures/entity/oxygen.png")));
 			}
 		});
 	}

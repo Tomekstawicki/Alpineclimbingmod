@@ -95,6 +95,32 @@ public class AltitudeGameTest {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void sprintShortensWithHeight(GameTestHelper helper) {
+		require(helper, Double.isInfinite(AltitudeRules.sprintSeconds(0, 0, 0, 0)), "winded in the valley");
+		double medium = AltitudeRules.sprintSeconds(0.5f, 0, 0, 0);
+		double high = AltitudeRules.sprintSeconds(1.0f, 0, 0, 0);
+		double extreme = AltitudeRules.sprintSeconds(2.0f, 0, 0, 0);
+		require(helper, medium > high && high > extreme && extreme >= 4, medium + " " + high + " " + extreme);
+		require(helper, AltitudeRules.sprintSeconds(2.0f, 2, 1, 0) > extreme, "preparation does not help");
+		require(helper, AltitudeRules.sprintSeconds(2.0f, 0, 0, 3) == 0, "sprinting while severely sick");
+		ModConfig config = new ModConfig();
+		require(helper, AltitudeRules.walkPenalty(config, 1, 1) == 0 && AltitudeRules.walkPenalty(config, 3, 2) < 0.2
+				&& AltitudeRules.walkPenalty(config, 2, 0) > 0, "walking");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theSuitKeepsTheColdOut(GameTestHelper helper) {
+		require(helper, AltitudeRules.coldTarget(0, true, true, true, false) == 0, "cold in the valley");
+		float day = AltitudeRules.coldTarget(1.0f, false, false, false, false);
+		float night = AltitudeRules.coldTarget(1.0f, true, false, false, false);
+		require(helper, day >= 1 && night > day, "day " + day + ", night " + night);
+		require(helper, AltitudeRules.coldTarget(2.0f, false, false, false, true) < 1, "suit by day");
+		require(helper, AltitudeRules.coldTarget(2.0f, true, true, false, true) >= 1, "suit is all it takes");
+		helper.succeed();
+	}
+
 	private static void require(GameTestHelper helper, boolean condition, String message) {
 		if (!condition) {
 			helper.fail(Component.literal(message));

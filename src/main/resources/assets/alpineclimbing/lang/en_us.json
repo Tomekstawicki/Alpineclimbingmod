@@ -117,5 +117,16 @@
   "screen.alpineclimbing.slot_tank": "Tank",
   "screen.alpineclimbing.flow_0": "Oxygen flow: off",
   "screen.alpineclimbing.flow_1": "Oxygen flow: I",
-  "screen.alpineclimbing.flow_2": "Oxygen flow: II (uses x2)"
+  "screen.alpineclimbing.flow_2": "Oxygen flow: II (uses x2)",
+  "item.alpineclimbing.alpine_suit": "Down Suit",
+  "effect.alpineclimbing.hypothermia": "Hypothermia",
+  "message.alpineclimbing.suit_on": "You put on the suit",
+  "message.alpineclimbing.suit_off": "You take off the suit",
+  "message.alpineclimbing.suit_broke": "Your suit is torn apart!",
+  "message.alpineclimbing.cold_1": "You are getting cold",
+  "message.alpineclimbing.cold_2": "Your fingers are going numb",
+  "message.alpineclimbing.cold_3": "Freezing! Warm up or go down",
+  "hud.alpineclimbing.cold": "Cold: wear a suit or find a fire",
+  "hud.alpineclimbing.breath": "Breath %s%%",
+  "screen.alpineclimbing.slot_suit": "Suit"
 }

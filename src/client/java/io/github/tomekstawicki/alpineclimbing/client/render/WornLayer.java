@@ -15,19 +15,17 @@ import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 
-import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
-
-class OxygenLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-	private static final Identifier TEXTURE = AlpineClimbing.id("textures/entity/oxygen.png");
-
+class WornLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+	private final Identifier texture;
 	private final HumanoidModel<AvatarRenderState> model;
 	private final RenderStateDataKey<Boolean> worn;
 
-	OxygenLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, HumanoidModel<AvatarRenderState> model,
-			RenderStateDataKey<Boolean> worn) {
+	WornLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, HumanoidModel<AvatarRenderState> model,
+			RenderStateDataKey<Boolean> worn, Identifier texture) {
 		super(parent);
 		this.model = model;
 		this.worn = worn;
+		this.texture = texture;
 	}
 
 	@Override
@@ -38,6 +36,6 @@ class OxygenLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 
 		ArmorRenderer.submitTransformCopyingModel(getParentModel(), state, model, state, false, collector.order(1),
-				poseStack, RenderTypes.armorCutoutNoCull(TEXTURE), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+				poseStack, RenderTypes.armorCutoutNoCull(texture), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 	}
 }

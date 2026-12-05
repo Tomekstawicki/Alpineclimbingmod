@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"W": "#minecraft:wool",
+		"L": "minecraft:leather"
+	},
+	"pattern": [
+		"WLW",
+		"WWW",
+		"W W"
+	],
+	"result": {
+		"count": 1,
+		"id": "alpineclimbing:alpine_suit"
+	}
+}

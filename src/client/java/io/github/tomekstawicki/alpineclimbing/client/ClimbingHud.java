@@ -254,6 +254,34 @@ public class ClimbingHud implements HudElement {
 		}
 	}
 
+	/** At the worst sickness the edges of the view darken in the slow rhythm of a heartbeat. */
+	private static void sicknessVignette(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+
+		if (player == null || !ModConfig.get().altitudeScreenEffects
+				|| AltitudeManager.condition(player).sicknessLevel() < 3) {
+			return;
+		}
+
+		double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() % 3000L / 3000.0 * Math.PI * 2.0);
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+		int steps = 16;
+		int step = Math.max(2, Math.min(width, height) / 80);
+
+		// Thin frames, each fainter than the one outside it.
+		for (int i = 0; i < steps; i++) {
+			double fade = 1.0 - (double) i / steps;
+			int colour = (int) ((60 + 50 * pulse) * fade * fade) << 24 | 0x0A0514;
+			int near = i * step;
+			int far = near + step;
+			graphics.fill(near, near, width - near, far, colour);
+			graphics.fill(near, height - far, width - near, height - near, colour);
+			graphics.fill(near, far, far, height - far, colour);
+			graphics.fill(width - far, far, width - near, height - far, colour);
+		}
+	}
+
 	/** Top left: where you are, how used to it, and how much oxygen is left. */
 	private static void altitudePanel(Minecraft client, GuiGraphicsExtractor graphics) {
 		LocalPlayer player = client.player;
@@ -270,7 +298,7 @@ public class ClimbingHud implements HudElement {
 		ItemStack tank = GearManager.worn(player, GearSlot.TANK);
 		boolean apparatus = !mask.isEmpty() || !tank.isEmpty();
 
-		if (!mode.equals("always") && condition.zone() == 0 && !apparatus) {
+		if (!mode.equals("always") && condition.zone() == 0 && !apparatus && AltitudeManager.breath(player) >= 1.0f) {
 			return;
 		}
 
@@ -282,6 +310,21 @@ public class ClimbingHud implements HudElement {
 		int percent = level >= 3 ? 100 : (int) ((acclimatization - level) * 100);
 		graphics.text(client.font, Component.translatable("hud.alpineclimbing.acclimatization", level, percent),
 				6, 17, WHITE, true);
+
+		if (condition.coldLevel() > 0 || AltitudeManager.breath(player) < 1.0f) {
+			int y = apparatus ? 39 : 28;
+
+			if (condition.coldLevel() > 0) {
+				graphics.text(client.font, Component.translatable("hud.alpineclimbing.cold"), 6, y, ORANGE, true);
+				y += 11;
+			}
+
+			if (AltitudeManager.breath(player) < 1.0f) {
+				graphics.text(client.font, Component.translatable("hud.alpineclimbing.breath",
+						Math.round(AltitudeManager.breath(player) * 100)), 6, y,
+						AltitudeManager.isWinded(player) ? RED : WHITE, true);
+			}
+		}
 
 		if (!apparatus) {
 			return;
@@ -345,6 +388,7 @@ public class ClimbingHud implements HudElement {
 		Minecraft client = Minecraft.getInstance();
 		int centreX = graphics.guiWidth() / 2;
 		int centreY = graphics.guiHeight() / 2;
+		sicknessVignette(client, graphics);
 		staminaBar(client, graphics);
 		wornGear(client, graphics);
 		ropeLength(client, graphics);

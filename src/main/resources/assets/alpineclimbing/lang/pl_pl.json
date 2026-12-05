@@ -117,5 +117,16 @@
   "screen.alpineclimbing.slot_tank": "Butla",
   "screen.alpineclimbing.flow_0": "Przepływ tlenu: wyłączony",
   "screen.alpineclimbing.flow_1": "Przepływ tlenu: I",
-  "screen.alpineclimbing.flow_2": "Przepływ tlenu: II (zużycie x2)"
+  "screen.alpineclimbing.flow_2": "Przepływ tlenu: II (zużycie x2)",
+  "item.alpineclimbing.alpine_suit": "Kombinezon puchowy",
+  "effect.alpineclimbing.hypothermia": "Wychłodzenie",
+  "message.alpineclimbing.suit_on": "Zakładasz kombinezon",
+  "message.alpineclimbing.suit_off": "Zdejmujesz kombinezon",
+  "message.alpineclimbing.suit_broke": "Kombinezon się podarł!",
+  "message.alpineclimbing.cold_1": "Marzniesz",
+  "message.alpineclimbing.cold_2": "Palce drętwieją z zimna",
+  "message.alpineclimbing.cold_3": "Zamarzasz! Ogrzej się albo zejdź niżej",
+  "hud.alpineclimbing.cold": "Zimno: kombinezon lub ognisko",
+  "hud.alpineclimbing.breath": "Oddech %s%%",
+  "screen.alpineclimbing.slot_suit": "Kombinezon"
 }

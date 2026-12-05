@@ -9,7 +9,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 
 /**
- * The five altitude effects. They carry no behaviour of their own: they show the values kept by
+ * The altitude effects and the cold. They carry no behaviour of their own: they show the values kept by
  * AltitudeManager, which applies what they mean.
  */
 public final class ModEffects {
@@ -18,6 +18,8 @@ public final class ModEffects {
 	private static Holder<MobEffect> hypoxia;
 	private static Holder<MobEffect> altitudeExhaustion;
 	private static Holder<MobEffect> oxygenTherapy;
+
+	private static Holder<MobEffect> hypothermia;
 
 	private ModEffects() {
 	}
@@ -42,7 +44,12 @@ public final class ModEffects {
 		return oxygenTherapy;
 	}
 
+	public static Holder<MobEffect> hypothermia() {
+		return hypothermia;
+	}
+
 	public static void register() {
+		hypothermia = register("hypothermia", MobEffectCategory.HARMFUL, 0x9FD8FF);
 		altitudeSickness = register("altitude_sickness", MobEffectCategory.HARMFUL, 0x8A6F5A);
 		acclimatization = register("acclimatization", MobEffectCategory.BENEFICIAL, 0x6CBF4E);
 		hypoxia = register("hypoxia", MobEffectCategory.HARMFUL, 0x4A6FB0);

@@ -1,6 +1,6 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.6.0 – wspinaczka, wytrzymałość, sprzęt, liny, wysokość i tlen.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.7.0 – wspinaczka, wytrzymałość, sprzęt, liny, wysokość i tlen.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
@@ -83,6 +83,20 @@ Działa w Nadświecie, w trybie przetrwania i przygody. Progi zależą od świat
   Po zejściu w doliny powoli zanika. Zostaje po śmierci i wylogowaniu.
 - Choroba narasta przez kilka minut i mija po zejściu niżej. Mleko jej nie usuwa.
 
+## Chodzenie i sprint na wysokości
+- Od strefy średniej sprint trwa coraz krócej (ok. 25 s niżej, 17 s w dużej, 7 s w ekstremalnej),
+  potem trzeba złapać oddech. Aklimatyzacja i tlen go wydłużają.
+- Choroba II/III spowalnia chód o 8%/15% (wyczerpanie II o 8%). Skakanie bez zmian.
+- Choroba III: brak sprintu i delikatnie pulsujące, ciemniejsze brzegi ekranu.
+
+## Zimno
+- Od strefy średniej robi się zimno; noc, śnieżyca i woda pogarszają sprawę.
+- **Wychłodzenie I** – szybszy głód, **II** – drętwe palce (łatwiej się ześlizgnąć z trudnego chwytu),
+  **III** – powolne obrażenia, ale nie poniżej 3 serc.
+- **Kombinezon puchowy** (7 wełny, 1 skóra): załóż prawym przyciskiem lub na ekranie sprzętu (J).
+  Pasuje pod zbroję i powoli się zużywa. Nocą w śnieżycy na szczycie i tak może być chłodno.
+- Ognisko, ogień, lawa lub zapalony piec w pobliżu szybko ogrzewają.
+
 ## Tlen
 - **Maska** (skóra, szyba, bryłka żelaza) i **butla** (5 sztabek miedzi, bryłka żelaza): załóż prawym
   przyciskiem albo na ekranie sprzętu (**J**).
@@ -102,7 +116,8 @@ Tagi w `data/alpineclimbing/tags/block/` (można je rozszerzać datapackiem, tak
 Wysokość: `altitudeEnabled`, `altitudeProfile` (`auto`/`vanilla`/`mountains`/`custom`), `mediumAltitude`,
 `highAltitude`, `extremeAltitude`, `acclimatizationMinutesPerLevel`, `sicknessMinutesPerLevel`,
 `altitudeTimeFactor` (np. 10 przyspiesza wszystko do testów), `altitudePenaltyPercent`, `oxygenTankSeconds`,
-`altitudeHud` (`auto`/`always`/`off`).
+`altitudeHud` (`auto`/`always`/`off`), `altitudeOnFoot`, `coldEnabled`,
+`altitudeScreenEffects` (ciemne brzegi ekranu).
 
 Pozostałe:
 `iceAxeDurability`, `cramponsDurability`, `easyMoveTicks` (28), `hardMoveTicks` (36), `movePauseTicks` (4),

@@ -21,7 +21,7 @@ import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbingManager;
 
 /**
- * Worn equipment that has its own place instead of an armour slot: crampons, oxygen mask and tank. A
+ * Worn equipment that has its own place instead of an armour slot: crampons, oxygen mask and tank, warm suit. A
  * stack is saved with the player and synced to everyone, so that others can see it. The attachment is
  * absent when nothing is worn, and a stored stack is never changed in place.
  */
@@ -29,6 +29,7 @@ public final class GearManager {
 	public static final AttachmentType<ItemStack> CRAMPONS = attachment("crampons");
 	public static final AttachmentType<ItemStack> MASK = attachment("oxygen_mask");
 	public static final AttachmentType<ItemStack> TANK = attachment("oxygen_tank");
+	public static final AttachmentType<ItemStack> SUIT = attachment("alpine_suit");
 
 	private GearManager() {
 	}
@@ -45,6 +46,7 @@ public final class GearManager {
 			case CRAMPONS -> CRAMPONS;
 			case MASK -> MASK;
 			case TANK -> TANK;
+			case SUIT -> SUIT;
 		};
 	}
 
@@ -161,9 +163,13 @@ public final class GearManager {
 		player.sendOverlayMessage(Component.translatable("message.alpineclimbing." + slot.id() + "_off"));
 	}
 
-	/** Wears down the worn crampons, with enchantments applied as for any other item. */
 	public static void damageCrampons(ServerPlayer player, int amount) {
-		ItemStack worn = crampons(player).copy();
+		damageWorn(player, GearSlot.CRAMPONS, amount);
+	}
+
+	/** Wears down a worn piece, with enchantments applied as for any other item. */
+	public static void damageWorn(ServerPlayer player, GearSlot slot, int amount) {
+		ItemStack worn = worn(player, slot).copy();
 
 		if (worn.isEmpty()) {
 			return;
@@ -171,9 +177,9 @@ public final class GearManager {
 
 		worn.hurtAndBreak(amount, player.level(), player, item -> {
 			playSound(player, SoundEvents.ITEM_BREAK.value());
-			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.crampons_broke"));
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing." + slot.id() + "_broke"));
 		});
-		setCrampons(player, worn);
+		setWorn(player, slot, worn);
 	}
 
 	private static void playEquipSound(Player player) {

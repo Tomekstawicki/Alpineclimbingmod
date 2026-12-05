@@ -116,6 +116,43 @@ public final class AltitudeRules {
 		return (float) Math.max(0.0, value - seconds / recovery);
 	}
 
+	/**
+	 * How long a sprint can last, in seconds; infinite in the lowlands. It shortens with height, while
+	 * acclimatization and oxygen give some of it back. Severe sickness stops sprinting altogether.
+	 */
+	public static double sprintSeconds(float severity, float acclimatization, int therapy, int sickness) {
+		if (sickness >= 3) {
+			return 0.0;
+		}
+
+		double load = severity - 0.25 * acclimatization - 0.4 * therapy;
+		return load <= 0.0 ? Double.POSITIVE_INFINITY : Math.max(4.0, 40.0 * Math.pow(0.42, load));
+	}
+
+	/** Share of walking speed lost; sickness and exhaustion do not add up. */
+	public static double walkPenalty(ModConfig config, int sickness, int exhaustion) {
+		double lost = Math.max(new double[] {0, 0, 0.08, 0.15}[sickness], new double[] {0, 0, 0.08}[exhaustion]);
+		return lost * config.altitudePenaltyPercent / 100.0;
+	}
+
+	/**
+	 * How cold a body gets. Height sets the base; night, a snowstorm and water make it worse, a warm
+	 * suit takes most of it away.
+	 */
+	public static float coldTarget(float severity, boolean night, boolean storm, boolean wet, boolean suit) {
+		if (severity <= 0.0f) {
+			return 0.0f;
+		}
+
+		double cold = (severity + (night ? 0.5 : 0) + (storm ? 0.6 : 0) + (wet ? 1.0 : 0) - 0.3) * 1.5;
+		return (float) Math.clamp(cold - (suit ? 3.0 : 0.0), 0.0, 3.0);
+	}
+
+	/** Extra chance of a hand slipping off a hard hold, because the fingers are numb. */
+	public static float coldSlipChance(ModConfig config, int cold) {
+		return new float[] {0, 0, 0.04f, 0.1f}[cold] * config.altitudePenaltyPercent / 100.0f;
+	}
+
 	public static int level(float value, int max) {
 		return Math.clamp((int) value, 0, max);
 	}

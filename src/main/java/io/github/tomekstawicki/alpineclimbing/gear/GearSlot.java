@@ -8,13 +8,15 @@ import io.github.tomekstawicki.alpineclimbing.registry.ModItems;
 public enum GearSlot {
 	CRAMPONS,
 	MASK,
-	TANK;
+	TANK,
+	SUIT;
 
 	public boolean fits(ItemStack stack) {
 		return stack.is(holder -> holder.value() == switch (this) {
 			case CRAMPONS -> ModItems.crampons();
 			case MASK -> ModItems.oxygenMask();
 			case TANK -> ModItems.oxygenTank();
+			case SUIT -> ModItems.alpineSuit();
 		});
 	}
 
@@ -24,6 +26,7 @@ public enum GearSlot {
 			case CRAMPONS -> "crampons";
 			case MASK -> "mask";
 			case TANK -> "tank";
+			case SUIT -> "suit";
 		};
 	}
 

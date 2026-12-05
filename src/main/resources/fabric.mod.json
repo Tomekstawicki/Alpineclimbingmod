@@ -28,6 +28,7 @@
 		"fabric-api": "*"
 	},
 	"mixins": [
+		"alpineclimbing.mixins.json",
 		{
 			"config": "alpineclimbing.client.mixins.json",
 			"environment": "client"

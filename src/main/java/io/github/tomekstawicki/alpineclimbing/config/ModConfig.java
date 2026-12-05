@@ -74,6 +74,13 @@ public class ModConfig {
 	/** The altitude panel: "auto" (high up or with oxygen), "always" or "off". */
 	public String altitudeHud = "auto";
 
+	/** Altitude also slows walking and shortens sprinting. */
+	public boolean altitudeOnFoot = true;
+	/** Getting cold high up. */
+	public boolean coldEnabled = true;
+	/** Darkened, pulsing screen edges at the worst altitude sickness. */
+	public boolean altitudeScreenEffects = true;
+
 	public static ModConfig get() {
 		return current;
 	}

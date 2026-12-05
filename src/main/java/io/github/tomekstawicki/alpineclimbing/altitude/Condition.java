@@ -12,9 +12,11 @@ import net.minecraft.network.codec.StreamCodec;
  * @param reference severity the body has caught up with
  * @param zone      0 low, 1 medium, 2 high, 3 extreme
  * @param therapy   flow of oxygen actually breathed: 0, 1 or 2
+ * @param cold      how chilled the body is
  */
-public record Condition(float reference, float sickness, float hypoxia, float exhaustion, int zone, int therapy) {
-	public static final Condition HEALTHY = new Condition(0, 0, 0, 0, 0, 0);
+public record Condition(float reference, float sickness, float hypoxia, float exhaustion, int zone, int therapy,
+		float cold) {
+	public static final Condition HEALTHY = new Condition(0, 0, 0, 0, 0, 0, 0);
 
 	public static final Codec<Condition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.FLOAT.fieldOf("reference").forGetter(Condition::reference),
@@ -22,7 +24,8 @@ public record Condition(float reference, float sickness, float hypoxia, float ex
 			Codec.FLOAT.fieldOf("hypoxia").forGetter(Condition::hypoxia),
 			Codec.FLOAT.fieldOf("exhaustion").forGetter(Condition::exhaustion),
 			Codec.INT.optionalFieldOf("zone", 0).forGetter(Condition::zone),
-			Codec.INT.optionalFieldOf("therapy", 0).forGetter(Condition::therapy)
+			Codec.INT.optionalFieldOf("therapy", 0).forGetter(Condition::therapy),
+			Codec.FLOAT.optionalFieldOf("cold", 0.0f).forGetter(Condition::cold)
 	).apply(instance, Condition::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Condition> STREAM_CODEC =
@@ -33,8 +36,9 @@ public record Condition(float reference, float sickness, float hypoxia, float ex
 				buf.writeFloat(value.exhaustion);
 				buf.writeByte(value.zone);
 				buf.writeByte(value.therapy);
+				buf.writeFloat(value.cold);
 			}, buf -> new Condition(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-					buf.readByte(), buf.readByte()));
+					buf.readByte(), buf.readByte(), buf.readFloat()));
 
 	public int sicknessLevel() {
 		return AltitudeRules.level(sickness, 3);
@@ -42,6 +46,10 @@ public record Condition(float reference, float sickness, float hypoxia, float ex
 
 	public int hypoxiaLevel() {
 		return AltitudeRules.level(hypoxia, 3);
+	}
+
+	public int coldLevel() {
+		return AltitudeRules.level(cold, 3);
 	}
 
 	public int exhaustionLevel() {

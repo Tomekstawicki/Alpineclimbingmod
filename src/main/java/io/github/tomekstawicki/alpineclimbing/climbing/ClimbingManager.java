@@ -38,6 +38,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import io.github.tomekstawicki.alpineclimbing.AlpineClimbing;
 import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeManager;
+import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeRules;
 import io.github.tomekstawicki.alpineclimbing.config.ModConfig;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
 import io.github.tomekstawicki.alpineclimbing.gear.GearCondition;
@@ -540,7 +541,9 @@ public final class ClimbingManager {
 
 			// The state of the gear before this strike decides whether it lets the climber down.
 			float chance = StaminaRules.slipChance(config, stamina, move.hold())
-					+ GearCondition.slipChance(config, worstGear(player, ice), move.hold());
+					+ GearCondition.slipChance(config, worstGear(player, ice), move.hold())
+					+ (move.hold() == HoldQuality.HARD
+							? AltitudeRules.coldSlipChance(config, AltitudeManager.condition(player).coldLevel()) : 0.0f);
 			double roll = slipRoll != null ? slipRoll.getAsDouble() : player.getRandom().nextFloat();
 			slips = chance > 0.0f && roll < chance;
 			wearGear(player, session, target, ice);

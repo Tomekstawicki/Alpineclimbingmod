@@ -30,6 +30,9 @@ public final class ModItems {
 	public static final ResourceKey<Item> OXYGEN_MASK_KEY = key("oxygen_mask");
 	public static final ResourceKey<Item> OXYGEN_TANK_KEY = key("oxygen_tank");
 
+	public static final ResourceKey<Item> ALPINE_SUIT_KEY = key("alpine_suit");
+
+	private static Item alpineSuit;
 	private static Item oxygenMask;
 	private static Item oxygenTank;
 	private static Item rope;
@@ -56,6 +59,10 @@ public final class ModItems {
 		return crampons;
 	}
 
+	public static Item alpineSuit() {
+		return alpineSuit;
+	}
+
 	public static Item oxygenMask() {
 		return oxygenMask;
 	}
@@ -79,6 +86,11 @@ public final class ModItems {
 		oxygenTank = register(OXYGEN_TANK_KEY, WornGearItem::new,
 				new Item.Properties().durability(config.oxygenTankSeconds + 1));
 
+		alpineSuit = register(ALPINE_SUIT_KEY, WornGearItem::new, new Item.Properties()
+				.durability(600)
+				.repairable(ItemTags.WOOL)
+				.enchantable(14));
+
 		rope = register(ROPE_KEY, Item::new, new Item.Properties()
 				.durability(config.ropeDurability)
 				.repairable(Items.STRING));
@@ -95,6 +107,7 @@ public final class ModItems {
 					output.accept(piton);
 					output.accept(oxygenMask);
 					output.accept(oxygenTank);
+					output.accept(alpineSuit);
 				})
 				.build();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, AlpineClimbing.id("equipment"), tab);

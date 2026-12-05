@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 
 import io.github.tomekstawicki.alpineclimbing.client.render.CramponsRendering;
 import io.github.tomekstawicki.alpineclimbing.client.render.OxygenRendering;
+import io.github.tomekstawicki.alpineclimbing.client.render.SuitRendering;
 import io.github.tomekstawicki.alpineclimbing.gear.GearManager;
 import io.github.tomekstawicki.alpineclimbing.gear.GearSlot;
 
@@ -22,6 +23,8 @@ public class AvatarRendererMixin {
 			at = @At("TAIL"))
 	private void alpineclimbing$extractGear(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		state.setData(CramponsRendering.WORN, avatar instanceof Player player && GearManager.hasCrampons(player));
+		state.setData(SuitRendering.WORN,
+				avatar instanceof Player player && !GearManager.worn(player, GearSlot.SUIT).isEmpty());
 		state.setData(OxygenRendering.MASK,
 				avatar instanceof Player player && !GearManager.worn(player, GearSlot.MASK).isEmpty());
 		state.setData(OxygenRendering.TANK,

@@ -17,6 +17,7 @@ import io.github.tomekstawicki.alpineclimbing.client.render.CramponsRendering;
 import io.github.tomekstawicki.alpineclimbing.client.render.OxygenRendering;
 import io.github.tomekstawicki.alpineclimbing.gear.GearSlot;
 import io.github.tomekstawicki.alpineclimbing.client.render.RopeRendering;
+import io.github.tomekstawicki.alpineclimbing.client.render.SuitRendering;
 import io.github.tomekstawicki.alpineclimbing.network.ClimbSyncPayload;
 import io.github.tomekstawicki.alpineclimbing.network.RopeActionPayload;
 import io.github.tomekstawicki.alpineclimbing.network.GearActionPayload;
@@ -70,6 +71,7 @@ public class AlpineClimbingClient implements ClientModInitializer {
 		flowKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.alpineclimbing.flow", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 		CramponsRendering.register();
+		SuitRendering.register();
 		OxygenRendering.register();
 		RopeRendering.register();
 

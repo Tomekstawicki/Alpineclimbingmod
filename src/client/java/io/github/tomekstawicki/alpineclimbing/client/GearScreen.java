@@ -38,7 +38,7 @@ public class GearScreen extends Screen {
 
 		built = state(player);
 		int left = (width - PANEL) / 2;
-		int top = height / 2 - 60;
+		int top = height / 2 - 74;
 
 		for (GearSlot slot : GearSlot.values()) {
 			int y = top + slot.ordinal() * ROW;
@@ -59,9 +59,9 @@ public class GearScreen extends Screen {
 		addRenderableWidget(Button.builder(
 				Component.translatable("screen.alpineclimbing.flow_" + OxygenManager.flow(player)),
 				button -> ClientPlayNetworking.send(new GearActionPayload(GearActionPayload.CYCLE_FLOW, 0)))
-				.bounds(left, top + 3 * ROW + 6, PANEL, 20).build());
+				.bounds(left, top + GearSlot.values().length * ROW + 4, PANEL, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-				.bounds(left + PANEL / 4, top + 4 * ROW + 6, PANEL / 2, 20).build());
+				.bounds(left + PANEL / 4, top + (GearSlot.values().length + 1) * ROW + 2, PANEL / 2, 20).build());
 	}
 
 	private void button(String key, int x, int y, int buttonWidth, int action, int slot, boolean active) {
@@ -99,7 +99,7 @@ public class GearScreen extends Screen {
 		}
 
 		int left = (width - PANEL) / 2;
-		int top = height / 2 - 60;
+		int top = height / 2 - 74;
 		graphics.centeredText(font, title, width / 2, top - 20, WHITE);
 
 		for (GearSlot slot : GearSlot.values()) {
