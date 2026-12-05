@@ -31,9 +31,14 @@ public class AltitudeClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		double factor = ModConfig.get().altitudeTimeFactor;
 
+		boolean canKill = ModConfig.get().altitudeDamageCanKill;
+
 		try {
+			// The test stays up long; it must not die of it on a slow machine.
+			ModConfig.get().altitudeDamageCanKill = false;
 			run(context);
 		} finally {
+			ModConfig.get().altitudeDamageCanKill = canKill;
 			ModConfig.get().altitudeTimeFactor = factor;
 		}
 	}
@@ -70,6 +75,20 @@ public class AltitudeClientGameTest implements FabricClientGameTest {
 			float stamina = world.getServer().computeOnServer(server -> StaminaManager.get(player(server)));
 			check(cap < 100 && stamina <= cap, "stamina " + stamina + " over the limit " + cap);
 
+			// Lasting lack of air injures, and a full stomach does not heal it.
+			world.getServer().runOnServer(server -> {
+				Condition now = AltitudeManager.condition(player(server));
+				player(server).setHealth(20);
+				player(server).getFoodData().setFoodLevel(20);
+				player(server).getFoodData().setSaturation(10);
+				player(server).setAttached(AltitudeManager.CONDITION, new Condition(now.reference(), now.sickness(),
+						3.4f, now.exhaustion(), now.zone(), now.therapy(), now.cold(), 240, now.frozen()));
+			});
+			context.waitTicks(140);
+			float hurt = world.getServer().computeOnServer(server -> player(server).getHealth());
+			check(hurt <= 19 && hurt >= 5, "health after lasting hypoxia: " + hurt);
+			context.takeScreenshot("hypoxia_injury");
+
 			// Cold without a suit, warmer with one.
 			check(sick.cold() >= 1, "not cold: " + sick);
 			check(context.computeOnClient(client -> client.player.hasEffect(ModEffects.hypothermia())), "no cold icon");
@@ -85,7 +104,7 @@ public class AltitudeClientGameTest implements FabricClientGameTest {
 			world.getServer().runOnServer(server -> {
 				Condition now = AltitudeManager.condition(player(server));
 				player(server).setAttached(AltitudeManager.CONDITION, new Condition(now.reference(), 3.4f,
-						now.hypoxia(), now.exhaustion(), now.zone(), now.therapy(), now.cold()));
+						now.hypoxia(), now.exhaustion(), now.zone(), now.therapy(), now.cold(), now.airless(), now.frozen()));
 			});
 			context.waitTicks(30);
 			double speed = world.getServer().computeOnServer(

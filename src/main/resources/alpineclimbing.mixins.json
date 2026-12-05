@@ -3,6 +3,7 @@
 	"package": "io.github.tomekstawicki.alpineclimbing.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"NaturalHealingMixin",
 		"SprintMixin"
 	],
 	"injectors": {

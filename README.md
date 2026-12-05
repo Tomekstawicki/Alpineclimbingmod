@@ -1,6 +1,6 @@
 # Alpine Climbing
 
-Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.7.0 – wspinaczka, wytrzymałość, sprzęt, liny, wysokość i tlen.**
+Mod do Minecraft Java 26.3 (Fabric). **Wersja rozwojowa 0.8.0 – wspinaczka, wytrzymałość, sprzęt, liny, wysokość i tlen.**
 
 ## Co już jest
 - czekan i raki (receptury, tekstury, nazwy PL/EN), zakładka w trybie kreatywnym,
@@ -92,10 +92,17 @@ Działa w Nadświecie, w trybie przetrwania i przygody. Progi zależą od świat
 ## Zimno
 - Od strefy średniej robi się zimno; noc, śnieżyca i woda pogarszają sprawę.
 - **Wychłodzenie I** – szybszy głód, **II** – drętwe palce (łatwiej się ześlizgnąć z trudnego chwytu),
-  **III** – powolne obrażenia, ale nie poniżej 3 serc.
+  **III** – jeszcze większy głód i wolniejszy chód.
 - **Kombinezon puchowy** (7 wełny, 1 skóra): załóż prawym przyciskiem lub na ekranie sprzętu (J).
   Pasuje pod zbroję i powoli się zużywa. Nocą w śnieżycy na szczycie i tak może być chłodno.
 - Ognisko, ogień, lawa lub zapalony piec w pobliżu szybko ogrzewają.
+
+## Obrażenia od niedotlenienia i mrozu
+- Gdy **niedotlenienie** lub **wychłodzenie** trwa za długo, tracisz zdrowie: przy poziomie I po 2 minutach,
+  II po minucie, III po 40 sekundach (pół serca co 8 / 5 / 3 s).
+- Poziomy I i II zostawiają co najmniej 3 serca. **Poziom III może zabić.**
+- W tym czasie jedzenie nie leczy (mikstury i złote jabłka działają).
+- Lewy górny róg pokazuje, co robią efekty, i odlicza czas do obrażeń.
 
 ## Tlen
 - **Maska** (skóra, szyba, bryłka żelaza) i **butla** (5 sztabek miedzi, bryłka żelaza): załóż prawym
@@ -117,7 +124,8 @@ Wysokość: `altitudeEnabled`, `altitudeProfile` (`auto`/`vanilla`/`mountains`/`
 `highAltitude`, `extremeAltitude`, `acclimatizationMinutesPerLevel`, `sicknessMinutesPerLevel`,
 `altitudeTimeFactor` (np. 10 przyspiesza wszystko do testów), `altitudePenaltyPercent`, `oxygenTankSeconds`,
 `altitudeHud` (`auto`/`always`/`off`), `altitudeOnFoot`, `coldEnabled`,
-`altitudeScreenEffects` (ciemne brzegi ekranu).
+`altitudeScreenEffects` (efekty na brzegach ekranu), `altitudeDamage`, `altitudeDamageCanKill`,
+`altitudeDamageGraceSeconds`.
 
 Pozostałe:
 `iceAxeDurability`, `cramponsDurability`, `easyMoveTicks` (28), `hardMoveTicks` (36), `movePauseTicks` (4),

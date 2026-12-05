@@ -8,11 +8,15 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -53,11 +57,15 @@ public final class AltitudeManager {
 	private static final float NIGHT_BONUS = 0.5f;
 	/** A fire this close warms. */
 	private static final int WARMTH_RANGE = 4;
-	/** Freezing never takes the last three hearts. */
-	private static final float COLD_HEALTH_FLOOR = 6.0f;
+	/** Below level III, lack of air and cold never take the last three hearts. */
+	private static final float HEALTH_FLOOR = 6.0f;
 	/** Out of breath, sprinting waits until this much has come back. */
 	private static final float BREATH_TO_SPRINT = 0.35f;
 	private static final Identifier SLOW_ID = AlpineClimbing.id("altitude_slowness");
+	public static final ResourceKey<DamageType> HYPOXIA_DAMAGE =
+			ResourceKey.create(Registries.DAMAGE_TYPE, AlpineClimbing.id("hypoxia"));
+	public static final ResourceKey<DamageType> FREEZING_DAMAGE =
+			ResourceKey.create(Registries.DAMAGE_TYPE, AlpineClimbing.id("hypothermia"));
 
 	/** Progress kept through death: 0 to 3. */
 	public static final AttachmentType<Float> ACCLIMATIZATION = AttachmentRegistry.create(
@@ -200,7 +208,8 @@ public final class AltitudeManager {
 		}
 
 		double lost = ModConfig.get().altitudeOnFoot ? AltitudeRules.walkPenalty(ModConfig.get(),
-				condition.sicknessLevel(), condition.exhaustionLevel()) : 0.0;
+				condition.sicknessLevel(), condition.exhaustionLevel(), condition.hypoxiaLevel(),
+				condition.coldLevel()) : 0.0;
 
 		if (lost > 0) {
 			speed.addOrUpdateTransientModifier(
@@ -252,18 +261,53 @@ public final class AltitudeManager {
 		return AltitudeRules.approach(old, target, seconds, 60.0, 30.0);
 	}
 
-	/** Cold costs food, then numbs the hands (see ClimbingManager), and at its worst hurts. */
-	private static void freeze(ServerPlayer player, int cold) {
-		if (cold <= 0) {
+	/**
+	 * Cold costs food. Cold or lack of air that lasts injures: slowly at level I, fast at level III,
+	 * which alone can kill.
+	 */
+	private static void suffer(ServerPlayer player, Condition old, Condition now) {
+		ModConfig config = ModConfig.get();
+
+		if (now.coldLevel() > 0) {
+			player.causeFoodExhaustion(0.1f * now.coldLevel());
+		}
+
+		boolean airless = AltitudeRules.injures(config, now.airless(), now.hypoxiaLevel());
+		boolean frozen = AltitudeRules.injures(config, now.frozen(), now.coldLevel());
+
+		if (airless && !AltitudeRules.injures(config, old.airless(), old.hypoxiaLevel())) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.hypoxia_injures"));
+		} else if (frozen && !AltitudeRules.injures(config, old.frozen(), old.coldLevel())) {
+			player.sendOverlayMessage(Component.translatable("message.alpineclimbing.cold_injures"));
+		}
+
+		if (airless) {
+			injure(player, HYPOXIA_DAMAGE, now.hypoxiaLevel());
+		}
+
+		if (frozen) {
+			injure(player, FREEZING_DAMAGE, now.coldLevel());
+		}
+	}
+
+	private static void injure(ServerPlayer player, ResourceKey<DamageType> type, int level) {
+		long second = player.level().getServer().getTickCount() / PERIOD;
+		boolean deadly = level >= 3 && ModConfig.get().altitudeDamageCanKill;
+
+		if (second % AltitudeRules.damageInterval(level) != 0 || !deadly && player.getHealth() <= HEALTH_FLOOR) {
 			return;
 		}
 
-		player.causeFoodExhaustion(0.03f * cold);
+		player.hurtServer(player.level(), new DamageSource(player.level().registryAccess()
+				.lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type)), 1.0f);
+	}
 
-		if (cold >= 3 && player.level().getServer().getTickCount() % (PERIOD * 4) == 0
-				&& player.getHealth() > COLD_HEALTH_FLOOR) {
-			player.hurtServer(player.level(), player.damageSources().freeze(), 1.0f);
-		}
+	/** While cold or lack of air is injuring, a full stomach does not heal. */
+	public static boolean stopsHealing(Player player) {
+		Condition condition = condition(player);
+		ModConfig config = ModConfig.get();
+		return AltitudeRules.injures(config, condition.airless(), condition.hypoxiaLevel())
+				|| AltitudeRules.injures(config, condition.frozen(), condition.coldLevel());
 	}
 
 	/** Altitude matters only to a living body in the overworld. */
@@ -304,7 +348,7 @@ public final class AltitudeManager {
 
 		if (old == null) {
 			// Newly arrived (first join, respawn): not counted as a rapid ascent.
-			old = new Condition(severity, 0, 0, 0, 0, 0, 0);
+			old = new Condition(severity, 0, 0, 0, 0, 0, 0, 0, 0);
 		}
 
 		double seconds = config.altitudeTimeFactor;
@@ -329,7 +373,9 @@ public final class AltitudeManager {
 
 		float cold = chill(player, old.cold(), severity, seconds);
 		Condition condition = new Condition(reference, sickness, hypoxia, exhaustion,
-				AltitudeRules.zone(thresholds, player.getY()), therapy, cold);
+				AltitudeRules.zone(thresholds, player.getY()), therapy, cold,
+				AltitudeRules.expose(old.airless(), AltitudeRules.level(hypoxia, 3)),
+				AltitudeRules.expose(old.frozen(), AltitudeRules.level(cold, 3)));
 
 		if (!condition.equals(player.getAttached(CONDITION))) {
 			player.setAttached(CONDITION, condition);
@@ -337,7 +383,7 @@ public final class AltitudeManager {
 
 		warn(player, old, condition);
 		walkingSpeed(player, condition);
-		freeze(player, condition.coldLevel());
+		suffer(player, old, condition);
 		show(player, condition, AltitudeRules.level(acclimatization, 3));
 	}
 

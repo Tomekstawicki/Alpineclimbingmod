@@ -105,8 +105,9 @@ public class AltitudeGameTest {
 		require(helper, AltitudeRules.sprintSeconds(2.0f, 2, 1, 0) > extreme, "preparation does not help");
 		require(helper, AltitudeRules.sprintSeconds(2.0f, 0, 0, 3) == 0, "sprinting while severely sick");
 		ModConfig config = new ModConfig();
-		require(helper, AltitudeRules.walkPenalty(config, 1, 1) == 0 && AltitudeRules.walkPenalty(config, 3, 2) < 0.2
-				&& AltitudeRules.walkPenalty(config, 2, 0) > 0, "walking");
+		require(helper, AltitudeRules.walkPenalty(config, 1, 1, 1, 1) == 0
+				&& AltitudeRules.walkPenalty(config, 3, 2, 3, 3) < 0.2
+				&& AltitudeRules.walkPenalty(config, 0, 0, 0, 2) > 0, "walking");
 		helper.succeed();
 	}
 
@@ -118,6 +119,24 @@ public class AltitudeGameTest {
 		require(helper, day >= 1 && night > day, "day " + day + ", night " + night);
 		require(helper, AltitudeRules.coldTarget(2.0f, false, false, false, true) < 1, "suit by day");
 		require(helper, AltitudeRules.coldTarget(2.0f, true, true, false, true) >= 1, "suit is all it takes");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void onlyLastingSufferingInjures(GameTestHelper helper) {
+		ModConfig config = new ModConfig();
+		int exposure = 0;
+
+		for (int second = 0; second < 119; second++) {
+			exposure = AltitudeRules.expose(exposure, 1);
+		}
+
+		require(helper, !AltitudeRules.injures(config, exposure, 1), "too early");
+		exposure = AltitudeRules.expose(exposure, 1);
+		require(helper, AltitudeRules.injures(config, exposure, 1), "never");
+		require(helper, !AltitudeRules.injures(config, exposure, 0), "after relief");
+		require(helper, AltitudeRules.expose(20, 3) == 23 && AltitudeRules.expose(20, 0) == 16, "counting");
+		require(helper, AltitudeRules.damageInterval(3) < AltitudeRules.damageInterval(1), "worse is not faster");
 		helper.succeed();
 	}
 

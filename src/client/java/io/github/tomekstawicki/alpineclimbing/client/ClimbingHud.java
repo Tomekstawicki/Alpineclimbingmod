@@ -18,6 +18,7 @@ import net.minecraft.world.phys.HitResult;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
 import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeManager;
+import io.github.tomekstawicki.alpineclimbing.altitude.AltitudeRules;
 import io.github.tomekstawicki.alpineclimbing.altitude.Condition;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbDirection;
 import io.github.tomekstawicki.alpineclimbing.climbing.ClimbRules;
@@ -254,25 +255,106 @@ public class ClimbingHud implements HudElement {
 		}
 	}
 
-	/** At the worst sickness the edges of the view darken in the slow rhythm of a heartbeat. */
-	private static void sicknessVignette(Minecraft client, GuiGraphicsExtractor graphics) {
-		LocalPlayer player = client.player;
+	/** What the effects are doing right now, so that nobody has to guess. */
+	private static void penalties(Minecraft client, GuiGraphicsExtractor graphics, LocalPlayer player,
+			Condition condition, int y) {
+		ModConfig config = ModConfig.get();
+		List<Line> result = new ArrayList<>();
+		int cap = Math.round(AltitudeRules.staminaCap(config, condition.sicknessLevel()));
 
-		if (player == null || !ModConfig.get().altitudeScreenEffects
-				|| AltitudeManager.condition(player).sicknessLevel() < 3) {
+		if (cap < 100) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.penalty_cap", cap), YELLOW));
+		}
+
+		int drain = Math.round((AltitudeRules.drainFactor(config, condition.hypoxiaLevel(), condition.therapy()) - 1) * 100);
+
+		if (drain > 0) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.penalty_drain", drain), YELLOW));
+		}
+
+		int regen = Math.round((1 - AltitudeRules.regenFactor(config, condition.exhaustionLevel())) * 100);
+
+		if (regen > 0) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.penalty_regen", regen), YELLOW));
+		}
+
+		long walk = Math.round(AltitudeRules.walkPenalty(config, condition.sicknessLevel(), condition.exhaustionLevel(),
+				condition.hypoxiaLevel(), condition.coldLevel()) * 100);
+
+		if (walk > 0 && config.altitudeOnFoot) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.penalty_walk", walk), YELLOW));
+		}
+
+		if (condition.coldLevel() > 0) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.cold"), ORANGE));
+		}
+
+		if (AltitudeManager.breath(player) < 1.0f) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.breath",
+					Math.round(AltitudeManager.breath(player) * 100)), AltitudeManager.isWinded(player) ? RED : WHITE));
+		}
+
+		injury(config, condition.airless(), condition.hypoxiaLevel(), "hypoxia", result);
+		injury(config, condition.frozen(), condition.coldLevel(), "cold", result);
+
+		for (Line line : result) {
+			graphics.text(client.font, line.text(), 6, y, line.color(), true);
+			y += 11;
+		}
+	}
+
+	/** A countdown to the damage, then the warning that it is happening. */
+	private static void injury(ModConfig config, int exposure, int level, String cause, List<Line> result) {
+		if (!config.altitudeDamage || level <= 0) {
 			return;
 		}
 
+		if (AltitudeRules.injures(config, exposure, level)) {
+			result.add(panel(Component.translatable("hud.alpineclimbing.injury_" + cause), RED));
+		} else {
+			int seconds = (config.altitudeDamageGraceSeconds - exposure + level - 1) / level;
+			result.add(panel(Component.translatable("hud.alpineclimbing.injury_in_" + cause, seconds), ORANGE));
+		}
+	}
+
+	private static Line panel(Component text, int color) {
+		return new Line(text, 6, 0, color);
+	}
+
+	/** The edges of the view show what is wrong: violet for sickness, grey for air, icy for cold. */
+	private static void screenEdges(Minecraft client, GuiGraphicsExtractor graphics) {
+		LocalPlayer player = client.player;
+
+		if (player == null || !ModConfig.get().altitudeScreenEffects) {
+			return;
+		}
+
+		Condition condition = AltitudeManager.condition(player);
+
+		if (condition.sicknessLevel() >= 3) {
+			vignette(graphics, 0x0A0514, 60, 50);
+		}
+
+		if (condition.hypoxiaLevel() >= 2) {
+			vignette(graphics, 0x101010, condition.hypoxiaLevel() >= 3 ? 70 : 40, 25);
+		}
+
+		if (condition.coldLevel() >= 2) {
+			vignette(graphics, 0xCFEBFF, condition.coldLevel() >= 3 ? 90 : 50, 0);
+		}
+	}
+
+	/** Thin frames, each fainter than the one outside it, pulsing like a slow heartbeat. */
+	private static void vignette(GuiGraphicsExtractor graphics, int rgb, int alpha, int beat) {
 		double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() % 3000L / 3000.0 * Math.PI * 2.0);
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		int steps = 16;
 		int step = Math.max(2, Math.min(width, height) / 80);
 
-		// Thin frames, each fainter than the one outside it.
 		for (int i = 0; i < steps; i++) {
 			double fade = 1.0 - (double) i / steps;
-			int colour = (int) ((60 + 50 * pulse) * fade * fade) << 24 | 0x0A0514;
+			int colour = (int) ((alpha + beat * pulse) * fade * fade) << 24 | rgb;
 			int near = i * step;
 			int far = near + step;
 			graphics.fill(near, near, width - near, far, colour);
@@ -311,20 +393,7 @@ public class ClimbingHud implements HudElement {
 		graphics.text(client.font, Component.translatable("hud.alpineclimbing.acclimatization", level, percent),
 				6, 17, WHITE, true);
 
-		if (condition.coldLevel() > 0 || AltitudeManager.breath(player) < 1.0f) {
-			int y = apparatus ? 39 : 28;
-
-			if (condition.coldLevel() > 0) {
-				graphics.text(client.font, Component.translatable("hud.alpineclimbing.cold"), 6, y, ORANGE, true);
-				y += 11;
-			}
-
-			if (AltitudeManager.breath(player) < 1.0f) {
-				graphics.text(client.font, Component.translatable("hud.alpineclimbing.breath",
-						Math.round(AltitudeManager.breath(player) * 100)), 6, y,
-						AltitudeManager.isWinded(player) ? RED : WHITE, true);
-			}
-		}
+		penalties(client, graphics, player, condition, apparatus ? 39 : 28);
 
 		if (!apparatus) {
 			return;
@@ -388,7 +457,7 @@ public class ClimbingHud implements HudElement {
 		Minecraft client = Minecraft.getInstance();
 		int centreX = graphics.guiWidth() / 2;
 		int centreY = graphics.guiHeight() / 2;
-		sicknessVignette(client, graphics);
+		screenEdges(client, graphics);
 		staminaBar(client, graphics);
 		wornGear(client, graphics);
 		ropeLength(client, graphics);

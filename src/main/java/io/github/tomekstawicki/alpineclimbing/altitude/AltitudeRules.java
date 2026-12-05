@@ -129,9 +129,11 @@ public final class AltitudeRules {
 		return load <= 0.0 ? Double.POSITIVE_INFINITY : Math.max(4.0, 40.0 * Math.pow(0.42, load));
 	}
 
-	/** Share of walking speed lost; sickness and exhaustion do not add up. */
-	public static double walkPenalty(ModConfig config, int sickness, int exhaustion) {
-		double lost = Math.max(new double[] {0, 0, 0.08, 0.15}[sickness], new double[] {0, 0, 0.08}[exhaustion]);
+	/** Share of walking speed lost; the causes do not add up, the worst one counts. */
+	public static double walkPenalty(ModConfig config, int sickness, int exhaustion, int hypoxia, int cold) {
+		double lost = Math.max(
+				Math.max(new double[] {0, 0, 0.08, 0.15}[sickness], new double[] {0, 0, 0.08}[exhaustion]),
+				Math.max(new double[] {0, 0, 0, 0.1}[hypoxia], new double[] {0, 0, 0.08, 0.15}[cold]));
 		return lost * config.altitudePenaltyPercent / 100.0;
 	}
 
@@ -151,6 +153,27 @@ public final class AltitudeRules {
 	/** Extra chance of a hand slipping off a hard hold, because the fingers are numb. */
 	public static float coldSlipChance(ModConfig config, int cold) {
 		return new float[] {0, 0, 0.04f, 0.1f}[cold] * config.altitudePenaltyPercent / 100.0f;
+	}
+
+	/** The longest an exposure is remembered, in the units of {@link #expose}. */
+	private static final int MAX_EXPOSURE = 240;
+
+	/**
+	 * How long a body has been suffering, after one more second: the worse the level, the faster it
+	 * counts. Relief wears it off four units a second.
+	 */
+	public static int expose(int exposure, int level) {
+		return level > 0 ? Math.min(MAX_EXPOSURE, exposure + level) : Math.max(0, exposure - 4);
+	}
+
+	/** Whether an exposure has lasted long enough to injure. At level I that takes the whole grace time. */
+	public static boolean injures(ModConfig config, int exposure, int level) {
+		return config.altitudeDamage && level > 0 && exposure >= config.altitudeDamageGraceSeconds;
+	}
+
+	/** Seconds between two half hearts of damage. */
+	public static int damageInterval(int level) {
+		return new int[] {0, 8, 5, 3}[level];
 	}
 
 	public static int level(float value, int max) {

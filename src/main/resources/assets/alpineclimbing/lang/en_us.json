@@ -128,5 +128,17 @@
   "message.alpineclimbing.cold_3": "Freezing! Warm up or go down",
   "hud.alpineclimbing.cold": "Cold: wear a suit or find a fire",
   "hud.alpineclimbing.breath": "Breath %s%%",
-  "screen.alpineclimbing.slot_suit": "Suit"
+  "screen.alpineclimbing.slot_suit": "Suit",
+  "death.attack.alpineclimbing.hypoxia": "%1$s ran out of air up high",
+  "death.attack.alpineclimbing.hypothermia": "%1$s froze to death in the mountains",
+  "message.alpineclimbing.hypoxia_injures": "Lack of oxygen is hurting you! Go down or use oxygen",
+  "message.alpineclimbing.cold_injures": "The cold is hurting you! Warm up",
+  "hud.alpineclimbing.penalty_cap": "Max stamina: %s",
+  "hud.alpineclimbing.penalty_drain": "Stamina use: +%s%%",
+  "hud.alpineclimbing.penalty_regen": "Recovery: -%s%%",
+  "hud.alpineclimbing.penalty_walk": "Walking: -%s%%",
+  "hud.alpineclimbing.injury_hypoxia": "Lack of air is hurting!",
+  "hud.alpineclimbing.injury_cold": "The cold is hurting!",
+  "hud.alpineclimbing.injury_in_hypoxia": "Hypoxia damage in %s s",
+  "hud.alpineclimbing.injury_in_cold": "Cold damage in %s s"
 }

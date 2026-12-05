@@ -81,6 +81,13 @@ public class ModConfig {
 	/** Darkened, pulsing screen edges at the worst altitude sickness. */
 	public boolean altitudeScreenEffects = true;
 
+	/** Lasting hypoxia or cold takes health. */
+	public boolean altitudeDamage = true;
+	/** Whether level III can kill; otherwise three hearts are always left. */
+	public boolean altitudeDamageCanKill = true;
+	/** Seconds at level I before the damage starts; half that at II, a third at III. */
+	public int altitudeDamageGraceSeconds = 120;
+
 	public static ModConfig get() {
 		return current;
 	}
@@ -144,6 +151,7 @@ public class ModConfig {
 		altitudeTimeFactor = valid(altitudeTimeFactor, 0.1, 100, defaults.altitudeTimeFactor);
 		altitudePenaltyPercent = Math.clamp(altitudePenaltyPercent, 0, 200);
 		oxygenTankSeconds = Math.clamp(oxygenTankSeconds, 30, 30_000);
+		altitudeDamageGraceSeconds = Math.clamp(altitudeDamageGraceSeconds, 3, 240);
 	}
 
 	private static double valid(double value, double min, double max, double fallback) {

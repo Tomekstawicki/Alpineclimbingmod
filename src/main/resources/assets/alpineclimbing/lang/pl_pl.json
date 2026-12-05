@@ -128,5 +128,17 @@
   "message.alpineclimbing.cold_3": "Zamarzasz! Ogrzej się albo zejdź niżej",
   "hud.alpineclimbing.cold": "Zimno: kombinezon lub ognisko",
   "hud.alpineclimbing.breath": "Oddech %s%%",
-  "screen.alpineclimbing.slot_suit": "Kombinezon"
+  "screen.alpineclimbing.slot_suit": "Kombinezon",
+  "death.attack.alpineclimbing.hypoxia": "%1$s udusił się w rozrzedzonym powietrzu",
+  "death.attack.alpineclimbing.hypothermia": "%1$s zamarzł w górach",
+  "message.alpineclimbing.hypoxia_injures": "Tracisz zdrowie z braku tlenu! Zejdź niżej lub użyj tlenu",
+  "message.alpineclimbing.cold_injures": "Tracisz zdrowie z zimna! Ogrzej się",
+  "hud.alpineclimbing.penalty_cap": "Maks. siły: %s",
+  "hud.alpineclimbing.penalty_drain": "Zużycie sił: +%s%%",
+  "hud.alpineclimbing.penalty_regen": "Odpoczynek: -%s%%",
+  "hud.alpineclimbing.penalty_walk": "Chód: -%s%%",
+  "hud.alpineclimbing.injury_hypoxia": "Brak tlenu rani!",
+  "hud.alpineclimbing.injury_cold": "Mróz rani!",
+  "hud.alpineclimbing.injury_in_hypoxia": "Obrażenia od braku tlenu za %s s",
+  "hud.alpineclimbing.injury_in_cold": "Obrażenia od mrozu za %s s"
 }
