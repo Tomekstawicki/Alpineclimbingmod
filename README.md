@@ -70,29 +70,32 @@ Działa w Nadświecie, w trybie przetrwania i przygody. Progi zależą od świat
 | duża | od 180 | od 500 |
 | ekstremalna | od 240 | od 700 |
 
+W zwykłym świecie bez przygotowania pierwsze poziomy choroby, niedotlenienia i wychłodzenia
+pojawiają się około Y 170 i po paru minutach są już mocno odczuwalne.
+
 | Efekt | Skąd się bierze | Co robi |
 |---|---|---|
-| Choroba wysokościowa I–III | za szybkie wejście, brak aklimatyzacji | obniża maksymalne siły (85/65/45), od II spowalnia wspinaczkę |
-| Niedotlenienie I–III | duża wysokość bez tlenu | wspinaczka zużywa więcej sił |
-| Wyczerpanie wysokościowe I–II | wysiłek wysoko w górach | siły wracają wolniej; odpoczynek leczy |
+| Choroba wysokościowa I–III | za szybkie wejście, brak aklimatyzacji | obniża maksymalne siły (75/55/40), spowalnia wspinaczkę (ruch dłuższy o 15/40/80%) i chód |
+| Niedotlenienie I–III | duża wysokość bez tlenu | wspinaczka zużywa więcej sił (+40/90/150%), od II wolniejszy chód |
+| Wyczerpanie wysokościowe I–II | wysiłek wysoko w górach | siły wracają dużo wolniej, wolniejsze ruchy; odpoczynek leczy |
 | Aklimatyzacja I–III | czas spędzony wysoko | łagodzi chorobę i niedotlenienie |
 | Tlenoterapia I–II | maska i butla | łagodzi niedotlenienie |
 
 - Aklimatyzacja: ok. 20 minut (1 dzień w grze) na poziom. Poziom I zdobędziesz w strefie średniej,
   II i III wymagają wyższych obozów. Przespana noc na wysokości daje dodatkowe pół poziomu.
   Po zejściu w doliny powoli zanika. Zostaje po śmierci i wylogowaniu.
-- Choroba narasta przez kilka minut i mija po zejściu niżej. Mleko jej nie usuwa.
+- Choroba narasta o poziom co ok. 2 minuty i mija po zejściu niżej. Mleko jej nie usuwa.
 
 ## Chodzenie i sprint na wysokości
 - Od strefy średniej sprint trwa coraz krócej (ok. 25 s niżej, 17 s w dużej, 7 s w ekstremalnej),
   potem trzeba złapać oddech. Aklimatyzacja i tlen go wydłużają.
-- Choroba II/III spowalnia chód o 8%/15% (wyczerpanie II o 8%). Skakanie bez zmian.
+- Choroba I/II/III spowalnia chód o 8/18/30% (liczy się najgorsza przyczyna). Skakanie bez zmian.
 - Choroba III: brak sprintu i delikatnie pulsujące, ciemniejsze brzegi ekranu.
 
 ## Zimno
 - Od strefy średniej robi się zimno; noc, śnieżyca i woda pogarszają sprawę.
-- **Wychłodzenie I** – szybszy głód, **II** – drętwe palce (łatwiej się ześlizgnąć z trudnego chwytu),
-  **III** – jeszcze większy głód i wolniejszy chód.
+- **Wychłodzenie I** – szybszy głód i drętwe palce (można się ześlizgnąć z trudnego chwytu),
+  **II** – częstsze ześlizgnięcia i wolniejsze ruchy, **III** – ześlizgnąć się można nawet z łatwego chwytu.
 - **Kombinezon puchowy** (7 wełny, 1 skóra): załóż prawym przyciskiem lub na ekranie sprzętu (J).
   Pasuje pod zbroję i powoli się zużywa. Nocą w śnieżycy na szczycie i tak może być chłodno.
 - Ognisko, ogień, lawa lub zapalony piec w pobliżu szybko ogrzewają.

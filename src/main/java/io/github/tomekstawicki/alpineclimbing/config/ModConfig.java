@@ -64,7 +64,7 @@ public class ModConfig {
 	public int extremeAltitude = 240;
 	/** 20 minutes is one Minecraft day. */
 	public double acclimatizationMinutesPerLevel = 20.0;
-	public double sicknessMinutesPerLevel = 4.0;
+	public double sicknessMinutesPerLevel = 2.0;
 	/** Speeds up everything the altitude does to the body; for trying it out. */
 	public double altitudeTimeFactor = 1.0;
 	/** Strength of the penalties; 0 leaves only the icons. */

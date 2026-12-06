@@ -74,10 +74,10 @@ public class AltitudeGameTest {
 	@GameTest
 	public void eachConditionHasItsOwnPenalty(GameTestHelper helper) {
 		ModConfig config = new ModConfig();
-		require(helper, AltitudeRules.staminaCap(config, 0) == 100 && AltitudeRules.staminaCap(config, 3) == 45, "cap");
+		require(helper, AltitudeRules.staminaCap(config, 0) == 100 && AltitudeRules.staminaCap(config, 3) == 40, "cap");
 		require(helper, AltitudeRules.drainFactor(config, 0, 0) == 1 && AltitudeRules.drainFactor(config, 3, 0) > 2, "drain");
 		require(helper, AltitudeRules.regenFactor(config, 0) == 1 && AltitudeRules.regenFactor(config, 2) < 0.4f, "regen");
-		require(helper, AltitudeRules.speedFactor(config, 3, 2) == AltitudeRules.speedFactor(config, 3, 0), "speed adds up");
+		require(helper, AltitudeRules.speedFactor(config, 3, 2, 3) == AltitudeRules.speedFactor(config, 3, 0, 0), "speed adds up");
 
 		float tired = AltitudeRules.exhaustion(0, 2.0f, true, false, 300, 240);
 		require(helper, tired >= 2, "effort high up: " + tired);
@@ -105,8 +105,9 @@ public class AltitudeGameTest {
 		require(helper, AltitudeRules.sprintSeconds(2.0f, 2, 1, 0) > extreme, "preparation does not help");
 		require(helper, AltitudeRules.sprintSeconds(2.0f, 0, 0, 3) == 0, "sprinting while severely sick");
 		ModConfig config = new ModConfig();
-		require(helper, AltitudeRules.walkPenalty(config, 1, 1, 1, 1) == 0
-				&& AltitudeRules.walkPenalty(config, 3, 2, 3, 3) < 0.2
+		require(helper, AltitudeRules.walkPenalty(config, 0, 0, 0, 0) == 0
+				&& AltitudeRules.walkPenalty(config, 1, 0, 0, 0) > 0
+				&& AltitudeRules.walkPenalty(config, 3, 2, 3, 3) <= 0.6
 				&& AltitudeRules.walkPenalty(config, 0, 0, 0, 2) > 0, "walking");
 		helper.succeed();
 	}

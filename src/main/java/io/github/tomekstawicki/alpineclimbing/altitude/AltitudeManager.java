@@ -139,7 +139,8 @@ public final class AltitudeManager {
 
 	public static double speedFactor(Player player) {
 		Condition condition = condition(player);
-		return AltitudeRules.speedFactor(ModConfig.get(), condition.sicknessLevel(), condition.exhaustionLevel());
+		return AltitudeRules.speedFactor(ModConfig.get(), condition.sicknessLevel(), condition.exhaustionLevel(),
+				condition.coldLevel());
 	}
 
 	public static float breath(Player player) {
